@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1B1D">
+  <title>Juchang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="splash" aria-hidden="true">
+    <span class="splash-seal">剧</span>
+    <span class="splash-name">Juchang</span>
+    <span class="splash-tag">Drama China, sub Indonesia</span>
+  </div>
+  <a class="skip" href="#main">Lewati ke konten</a>
+
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Juchang, beranda">
+      <span class="brand-seal" aria-hidden="true">剧</span>
+      <span class="brand-name">Juchang</span>
+    </a>
+    <nav class="topnav liquid" aria-label="Navigasi utama" data-lens>
+      <a href="#/" data-nav="home">Beranda</a>
+      <a href="#/" data-nav="explore">Jelajah</a>
+      <a href="#/" data-nav="list">Daftarku</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-btn glass" type="button" aria-label="Cari drama">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      </button>
+      <a class="avatar" href="#/profile" aria-label="Profil" data-avatar-link>
+        <span data-avatar></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main"></main>
+
+  <div class="dock">
+    <nav class="dock-tabs liquid" aria-label="Navigasi bawah" data-lens>
+      <a href="#/" data-nav="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></svg>
+        <span>Beranda</span>
+      </a>
+      <a href="#/" data-nav="explore">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+        <span>Jelajah</span>
+      </a>
+      <a href="#/" data-nav="list">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>
+        <span>Daftarku</span>
+      </a>
+    </nav>
+    <a class="dock-search liquid" href="#/" data-nav="search" aria-label="Cari">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+    </a>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
