@@ -308,36 +308,65 @@ DRAMAS.forEach((d) => { d.isNew = d.year === 2026; });
 
 const FEATURED = ["nine-heavens", "queen-vows", "forbidden-love", "phoenix-court"];
 const RANKED = ["queen-vows", "cold-ceo", "phoenix-court", "nine-heavens", "substitute-bride", "hidden-truth", "forbidden-love", "contract-ceo", "above-clouds", "once-hangzhou"];
-const CONTINUE = [
-  { id: "cold-ceo", ep: 31 },
-  { id: "red-lantern", ep: 9 },
-  { id: "roommate", ep: 4 },
-];
+// Watch position per drama: episode, second inside it, and when it was last watched.
+const DAY = 864e5;
+const CONTINUE = (read("dramachi:continue", null) || [
+  { id: "cold-ceo", ep: 31, t: 754, at: Date.now() - 3 * DAY },
+  { id: "red-lantern", ep: 9, t: 1312, at: Date.now() - 9 * DAY },
+  { id: "roommate", ep: 4, t: 0, at: Date.now() - 20 * DAY },
+]).filter((c) => byId(c.id));
 
 const state = {
   hero: 0,
   genre: "all",
+  trope: "all",
+  status: "all",
   query: "",
-  saved: new Set(read("juchang:saved", ["heartbeat", "starlight"]).filter((id) => byId(id))),
-  user: read("juchang:user", null),
-  settings: { autoplay: true, notify: true, quality: "Otomatis", ...read("juchang:settings", {}) },
+  saved: new Set(read("dramachi:saved", ["heartbeat", "starlight"]).filter((id) => byId(id))),
+  user: read("dramachi:user", null),
+  settings: { autoplay: true, notify: true, quality: "Otomatis", lang: "id", danmaku: true, hideSpoilers: true, ...read("dramachi:settings", {}) },
+  vip: read("dramachi:vip", false), // false, or the time VIP ends
+  owned: new Set(read("dramachi:owned", ["cold-ceo"])),
+  unlocked: new Set(read("dramachi:unlocked", [])),
+  playlists: read("dramachi:playlists", [
+    { id: "pl-begadang", name: "Teman begadang", items: ["cold-ceo", "married-deadline", "queen-vows", "contract-ceo"] },
+    { id: "pl-istana", name: "Intrik istana terbaik", items: ["phoenix-court", "jade-palace", "beloved-consort"] },
+  ]),
+  taste: read("dramachi:taste", {}),
+  endings: new Set(read("dramachi:endings", [])),
 };
-const QUALITIES = ["Otomatis", "1080p", "720p", "480p"];
+if (state.vip && state.vip < Date.now()) state.vip = false;
+const QUALITIES = ["Otomatis", "480p", "720p", "1080p", "4K"];
+const VIP_QUALITIES = ["1080p", "4K"];
+
+// Animate DOM swaps with the View Transitions API where supported; motion.js styles the result.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function transition(update) {
+  if (!document.startViewTransition || reduceMotion.matches) { update(); return null; }
+  return document.startViewTransition(update);
+}
 
 function read(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
 function persist() {
   try {
-    localStorage.setItem("juchang:saved", JSON.stringify([...state.saved]));
-    localStorage.setItem("juchang:settings", JSON.stringify(state.settings));
-    if (state.user) localStorage.setItem("juchang:user", JSON.stringify(state.user));
-    else localStorage.removeItem("juchang:user");
+    localStorage.setItem("dramachi:saved", JSON.stringify([...state.saved]));
+    localStorage.setItem("dramachi:settings", JSON.stringify(state.settings));
+    localStorage.setItem("dramachi:continue", JSON.stringify(CONTINUE));
+    localStorage.setItem("dramachi:vip", JSON.stringify(state.vip));
+    localStorage.setItem("dramachi:owned", JSON.stringify([...state.owned]));
+    localStorage.setItem("dramachi:unlocked", JSON.stringify([...state.unlocked]));
+    localStorage.setItem("dramachi:playlists", JSON.stringify(state.playlists));
+    localStorage.setItem("dramachi:taste", JSON.stringify(state.taste));
+    localStorage.setItem("dramachi:endings", JSON.stringify([...state.endings]));
+    if (state.user) localStorage.setItem("dramachi:user", JSON.stringify(state.user));
+    else localStorage.removeItem("dramachi:user");
   } catch {}
 }
 
 function byId(id) { return DRAMAS.find((d) => d.id === id); }
-const genreLabel = (id) => GENRES.find((g) => g.id === id).label;
+const genreLabel = (id) => t(GENRES.find((g) => g.id === id).label);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // The gradient stays visible while the cover loads or if it is missing.
@@ -365,33 +394,49 @@ const icon = {
 function saveButton(d) {
   const on = state.saved.has(d.id);
   return `<button class="btn btn-glass glass" type="button" data-save="${d.id}" aria-pressed="${on}"
-    aria-label="${on ? "Hapus dari Daftarku" : "Simpan ke Daftarku"}">${icon.save}</button>`;
+    aria-label="${on ? t("Hapus dari Daftarku") : t("Simpan ke Daftarku")}">${icon.save}</button>`;
 }
 
 function tags(d, extra = []) {
   return `<ul class="tags">
-    ${d.isNew ? '<li class="seal">Baru</li>' : ""}
-    <li>${genreLabel(d.genre)}</li>${d.short ? "<li>Drama pendek</li>" : ""}<li>${d.eps} episode</li><li>${d.year}</li>${extra.map((t) => `<li>${t}</li>`).join("")}
+    ${d.isNew ? `<li class="seal">${t("Baru")}</li>` : ""}
+    <li>${genreLabel(d.genre)}</li>${d.short ? `<li>${t("Drama pendek")}</li>` : ""}<li>${t("{n} episode", { n: d.eps })}</li><li>${d.year}</li>${extra.map((x) => `<li>${x}</li>`).join("")}
   </ul>`;
 }
 
 function posterCard(d, opts = {}) {
+  const sub = opts.sub ?? `${genreLabel(d.genre)} · ${isOngoing(d) ? t("Berjalan") : t("Tamat")}`;
   return `<a class="${opts.rank ? "rank-card" : "poster-card"}" href="#/d/${d.id}">
     <div class="poster-wrap">
       ${opts.rank ? `<span class="rank-num" aria-hidden="true">${opts.rank}</span>` : ""}
       <div class="poster art" style="${art(d)}">
-        ${d.isNew ? '<span class="badge">Baru</span>' : ""}
+        ${d.isNew ? `<span class="badge">${t("Baru")}</span>` : ""}
+        ${statusBadge(d)}
       </div>
     </div>
-    <p class="card-title">${opts.rank ? `<span class="visually-hidden">Peringkat ${opts.rank}: </span>` : ""}${esc(d.title)}</p>
-    <p class="card-sub">${genreLabel(d.genre)}, ${d.eps} episode</p>
+    <p class="card-title">${opts.rank ? `<span class="visually-hidden">${t("Peringkat {n}", { n: opts.rank })}: </span>` : ""}${esc(d.title)}${opts.move !== undefined ? moveChip(opts.move) : ""}</p>
+    <p class="card-sub">${sub}</p>
   </a>`;
 }
 
 function chips() {
-  return `<div class="chips" role="group" aria-label="Filter genre">
+  return `<div class="chips" role="group" aria-label="${t("Filter genre")}">
     ${GENRES.map((g) => `<button class="chip" type="button" data-genre="${g.id}" aria-pressed="${state.genre === g.id}">
-      ${g.cn ? `<span aria-hidden="true">${g.cn}</span>` : ""}${g.label}</button>`).join("")}
+      ${g.cn ? `<span aria-hidden="true">${g.cn}</span>` : ""}${t(g.label)}</button>`).join("")}
+  </div>`;
+}
+
+function tropeChips() {
+  return `<div class="chips trope-chips" role="group" aria-label="${t("Filter trope")}">
+    <button class="chip" type="button" data-act="trope" data-value="all" aria-pressed="${state.trope === "all"}">${t("Semua trope")}</button>
+    ${TROPES.map((x) => `<button class="chip" type="button" data-act="trope" data-value="${x.id}" aria-pressed="${state.trope === x.id}">${t(x.label)}</button>`).join("")}
+  </div>`;
+}
+
+function statusChips() {
+  const opts = [["all", "Semua status"], ["done", "Sudah tamat"], ["live", "Masih berjalan"]];
+  return `<div class="chips status-chips" role="group" aria-label="${t("Filter status tayang")}">
+    ${opts.map(([v, label]) => `<button class="chip" type="button" data-act="status" data-value="${v}" aria-pressed="${state.status === v}">${t(label)}</button>`).join("")}
   </div>`;
 }
 
@@ -399,7 +444,10 @@ function filtered({ byGenre = true } = {}) {
   const q = state.query.trim().toLowerCase();
   return DRAMAS.filter((d) =>
     (!byGenre || state.genre === "all" || d.genre === state.genre) &&
-    (!q || d.title.toLowerCase().includes(q) || d.cn.includes(q) || d.cast.some((c) => c[1].toLowerCase().includes(q)))
+    (!byGenre || state.trope === "all" || d.tropes.includes(state.trope)) &&
+    (!byGenre || state.status === "all" || (state.status === "live") === isOngoing(d)) &&
+    (!q || d.title.toLowerCase().includes(q) || d.cn.includes(q) || d.cast.some((c) => c[1].toLowerCase().includes(q))
+      || d.tropes.some((x) => tropeLabel(x).toLowerCase().includes(q)))
   );
 }
 
@@ -412,135 +460,167 @@ function grid(list, emptyText) {
 
 function heroView() {
   const d = byId(FEATURED[state.hero]);
-  return `<section class="hero" aria-label="Drama pilihan">
+  return `<section class="hero" aria-label="${t("Drama pilihan")}">
     <div class="hero-art art" style="${art(d)}"></div>
     <div class="hero-cover art" style="${art(d)}" aria-hidden="true"></div>
     <div class="hero-stage" aria-hidden="true">
       <p class="hero-cn" lang="zh" style="--n:${[...d.cn].length}">${d.cn}</p>
     </div>
     <div class="hero-panel glass">
-      ${tags(d)}
+      ${tags(d, [isOngoing(d) ? t("Berjalan") : t("Tamat")])}
       <h1>${esc(d.title)}</h1>
       <p>${esc(d.blurb)}</p>
       <div class="actions">
-        <a class="btn btn-gold" href="#/d/${d.id}">${icon.play}Tonton episode 1</a>
+        <a class="btn btn-gold" href="#/d/${d.id}">${icon.play}${t("Tonton episode 1")}</a>
         ${saveButton(d)}
       </div>
     </div>
-    <div class="hero-dots" role="group" aria-label="Pilih drama pilihan">
+    <div class="hero-dots" role="group" aria-label="${t("Pilih drama pilihan")}">
       ${FEATURED.map((id, i) => `<button type="button" data-hero="${i}" aria-current="${i === state.hero}" aria-label="${esc(byId(id).title)}"></button>`).join("")}
     </div>
-    <div class="hero-thumbs" role="group" aria-label="Pilih drama pilihan">
+    <div class="hero-thumbs" role="group" aria-label="${t("Pilih drama pilihan")}">
       ${FEATURED.map((id, i) => `<button class="art" type="button" data-hero="${i}" aria-current="${i === state.hero}" aria-label="${esc(byId(id).title)}" style="${art(byId(id))}"></button>`).join("")}
     </div>
   </section>`;
 }
 
 function continueRail() {
-  return `<div class="rail rail-continue">${CONTINUE.map(({ id, ep }) => {
+  const list = [...CONTINUE].sort((a, b) => b.at - a.at);
+  return `<div class="rail rail-continue">${list.map(({ id, ep, t: sec }) => {
     const d = byId(id);
+    const dur = episodeMinutes(d, ep) * 60;
     return `<a class="continue-card" href="#/d/${d.id}">
-      <div class="art" style="${art(d)}">
+      <div class="art" style="${episodeArt(d, ep)}">
         <span class="play glass" aria-hidden="true">${icon.play}</span>
-        <span class="progress"><i style="width:${Math.round((ep / d.eps) * 100)}%"></i></span>
+        <span class="progress"><i style="width:${Math.round((sec / dur) * 100)}%"></i></span>
       </div>
       <h4>${esc(d.title)}</h4>
-      <p>Episode ${ep} dari ${d.eps}</p>
+      <p>${t("Ep {n} dari {total}", { n: ep, total: d.eps })}${sec ? ` · ${t("berhenti di {time}", { time: fmtTime(sec) })}` : ""}</p>
     </a>`;
   }).join("")}</div>`;
 }
 
 function homeView() {
-
   const newest = DRAMAS.filter((d) => d.isNew);
   const shorts = DRAMAS.filter((d) => d.short);
+  const forYou = picks(10);
 
-  return `${heroView()}
+  return `${resumePill()}${heroView()}
     <section class="section">
-      <div class="section-head"><h3>Lanjut nonton</h3></div>
+      <div class="section-head"><h3>${t("Lanjut nonton")}</h3><span class="section-note">${syncText()}</span></div>
       ${continueRail()}
     </section>
     <section class="section">
-      <div class="section-head"><h3>Paling ditonton minggu ini</h3><a href="#/explore">Lihat semua</a></div>
-      <div class="rail rail-rank">${RANKED.map((id, i) => posterCard(byId(id), { rank: i + 1 })).join("")}</div>
+      <div class="section-head"><h3>${ICON2.spark}${t("Untukmu")}</h3><span class="section-note">${t("Belajar dari yang kamu tonton dan simpan")}</span></div>
+      <div class="rail rail-poster">${forYou.map((p, i) => posterCard(p.d, { sub: `<span class="why">${whyText(p, i)}</span>` })).join("")}</div>
     </section>
     <section class="section">
-      <div class="section-head"><h3>Cari per genre</h3></div>
-      ${chips()}
-      <div class="rail rail-poster" data-slot="genre-rail">${genreRail()}</div>
+      <div class="section-head"><h3>${ICON2.fire}${t("Trending minggu ini")}</h3><a href="#/explore">${t("Lihat semua")}</a></div>
+      <div class="rail rail-rank">${TRENDING.map(([id, move], i) => posterCard(byId(id), { rank: i + 1, move, sub: fmtViews(views(byId(id))) })).join("")}</div>
+    </section>
+    ${interactiveBanner()}
+    <section class="section">
+      <div class="section-head"><h3>${t("Cari per trope")}</h3><span class="section-note">${t("Pilih cerita yang kamu suka, bukan cuma genre")}</span></div>
+      ${tropeChips()}
+      <div class="rail rail-poster" data-slot="trope-rail">${tropeRail()}</div>
     </section>
     <section class="section">
-      <div class="section-head"><h3>Drama pendek</h3><span class="section-note">Sekitar 2 menit per episode</span></div>
+      <div class="section-head"><h3>${ICON2.gem}${t("Hidden gem")}</h3><span class="section-note">${t("Rating tinggi, belum banyak yang tahu")}</span></div>
+      <div class="rail rail-poster">${gemList().map((d) => posterCard(d, { sub: `★ ${dec(rating(d))} · ${fmtViews(views(d))}` })).join("")}</div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h3>${t("Drama pendek")}</h3><span class="section-note">${t("Sekitar 2 menit per episode")}</span></div>
       <div class="rail rail-poster">${shorts.map((d) => posterCard(d)).join("")}</div>
     </section>
     <section class="section">
-      <div class="section-head"><h3>Rilis 2026</h3></div>
+      <div class="section-head"><h3>${t("Rilis 2026")}</h3></div>
       <div class="rail rail-poster">${newest.map((d) => posterCard(d)).join("")}</div>
-    </section>`;
+    </section>
+    ${state.vip ? "" : `<section class="section"><a class="vip-banner" href="#/vip">
+      <span class="vip-crown">${ICON2.crown}</span>
+      <span><b>${t("Nonton tanpa iklan dengan VIP")}</b><small>${t("1080p/4K, episode baru lebih dulu, semua episode terbuka.")}</small></span>
+      <span class="btn btn-gold">${t("Lihat VIP")}</span>
+    </a></section>`}`;
 }
 
 function genreRail() {
   const list = filtered();
-  return list.length ? list.map((d) => posterCard(d)).join("") : `<p class="empty">Belum ada drama di genre ini.</p>`;
+  return list.length ? list.map((d) => posterCard(d)).join("") : `<p class="empty">${t("Belum ada drama yang cocok dengan filter ini.")}</p>`;
 }
 
 function exploreView() {
   return `<div class="page">
-    <h1 class="page-title">Jelajah</h1>
+    <h1 class="page-title">${t("Jelajah")}</h1>
+    <p class="filter-label">${t("Trope")}</p>
+    ${tropeChips()}
+    <p class="filter-label">${t("Genre")}</p>
     ${chips()}
-    <div data-slot="grid">${grid(filtered(), "Belum ada drama di genre ini.")}</div>
+    <p class="filter-label">${t("Status tayang")}</p>
+    ${statusChips()}
+    <p class="result-count" data-count>${t("{n} drama", { n: filtered().length })}</p>
+    <div data-slot="grid">${grid(filtered(), t("Belum ada drama yang cocok dengan filter ini."))}</div>
   </div>`;
 }
 
 function searchView() {
   return `<div class="page">
-    <h1 class="page-title">Cari</h1>
+    <h1 class="page-title">${t("Cari")}</h1>
     <label class="search glass">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-      <span class="visually-hidden">Judul, nama pemain, atau huruf Mandarin</span>
-      <input type="search" data-search value="${esc(state.query)}" placeholder="Judul, pemain, atau 北京" autocomplete="off">
+      <span class="visually-hidden">${t("Judul, nama pemain, trope, atau huruf Mandarin")}</span>
+      <input type="search" data-search value="${esc(state.query)}" placeholder="${t("Judul, pemain, trope, atau 北京")}" autocomplete="off">
     </label>
-    <div data-slot="grid">${grid(filtered({ byGenre: false }), "Tidak ada drama yang cocok. Coba judul lain atau nama pemain.")}</div>
+    <div data-slot="grid">${grid(filtered({ byGenre: false }), t("Tidak ada drama yang cocok. Coba judul lain atau nama pemain."))}</div>
   </div>`;
 }
 
 function listView() {
   const list = DRAMAS.filter((d) => state.saved.has(d.id));
   return `<div class="page">
-    <h1 class="page-title">Daftarku</h1>
-    ${list.length ? grid(list) : `<div class="empty-state">
-      <p>Daftarmu masih kosong. Tekan ikon simpan di halaman drama untuk menaruhnya di sini.</p>
-      <a class="btn btn-gold" href="#/explore">Jelajah drama</a>
-    </div>`}
+    <h1 class="page-title">${t("Daftarku")}</h1>
+    ${playlistsBlock()}
+    <section class="section">
+      <div class="section-head"><h3>${t("Disimpan")}</h3><span class="section-note">${t("{n} drama", { n: list.length })}</span></div>
+      ${list.length ? grid(list) : `<div class="empty-state">
+        <p>${t("Daftarmu masih kosong. Tekan ikon simpan di halaman drama untuk menaruhnya di sini.")}</p>
+        <a class="btn btn-gold" href="#/explore">${t("Jelajah drama")}</a>
+      </div>`}
+    </section>
   </div>`;
 }
 
 function detailView(d) {
   const resume = CONTINUE.find((c) => c.id === d.id);
   const current = resume ? resume.ep : 1;
-  const more = DRAMAS.filter((x) => x.genre === d.genre && x.id !== d.id)
-    .concat(DRAMAS.filter((x) => x.genre !== d.genre).slice(0, 4));
+  const more = picks(36).map((p) => p.d).filter((x) => x.id !== d.id && (x.genre === d.genre || x.tropes.some((k) => d.tropes.includes(k)))).slice(0, 10);
 
   // Covers cut from the contact sheet are ~300px wide; show them as a card instead of stretching them.
   const lowres = d.size && d.size[0] < 600 ? " lowres" : "";
+  const label = resume ? (resume.t ? t("Lanjut Ep {n} dari {time}", { n: current, time: fmtTime(resume.t) }) : t("Lanjut episode {n}", { n: current })) : t("Tonton episode 1");
 
-  return `<a class="back glass" href="#/" aria-label="Kembali ke beranda">${icon.back}</a>
+  return `<a class="back glass" href="#/" aria-label="${t("Kembali ke beranda")}">${icon.back}</a>
     <section class="detail-hero${lowres}">
       <div class="hero-art art" style="${art(d)}"></div>
     </section>
     <div class="detail-wrap${lowres}">
       <div class="detail-poster art" style="${art(d)}" aria-hidden="true"></div>
       <div class="detail-body">
-        ${tags(d, ["Sub Indonesia"])}
+        ${tags(d, [t("Sub Indonesia")])}
         <h1>${esc(d.title)}</h1>
         <p class="detail-cn" lang="zh">${d.cn}</p>
+        <p class="status-line ${isOngoing(d) ? "live" : "done"}"><i aria-hidden="true"></i>${statusText(d)}${isOngoing(d) ? ` · ${scheduleText(d)}` : ` · ${t("Bisa ditonton sampai habis tanpa menunggu")}`}</p>
+        <div class="trope-tags">${d.tropes.map((x) => `<button type="button" class="trope-tag" data-act="trope-link" data-value="${x}">#${tropeLabel(x)}</button>`).join("")}</div>
         <p class="synopsis">${esc(d.synopsis)}</p>
+        <p class="rating-line">★ ${dec(rating(d))} · ${fmtViews(views(d))}</p>
         <div class="sticky-cta glass">
-          <a class="btn btn-gold" href="#/d/${d.id}">${icon.play}${resume ? `Lanjut episode ${current}` : "Tonton episode 1"}</a>
+          <a class="btn btn-gold" href="#/d/${d.id}">${icon.play}${label}</a>
           ${saveButton(d)}
+          <button class="btn btn-glass glass" type="button" data-act="playlist" data-id="${d.id}" aria-label="${t("Simpan ke playlist")}">${ICON2.addList}</button>
         </div>
+        ${resume && current > 1 ? `<button class="recap-btn" type="button" data-act="recap" data-id="${d.id}">${ICON2.recap}<span><b>${t("Ringkasan 30 detik")}</b><small>${t("Ingat lagi cerita sampai Ep {n}, tanpa spoiler", { n: current - 1 })}</small></span></button>` : ""}
+        <div data-slot="price">${priceCard(d)}</div>
         <section class="section flush">
-          <div class="section-head flush"><h3>Pemain</h3></div>
+          <div class="section-head flush"><h3>${t("Pemain")}</h3></div>
           <div class="cast">
             ${d.cast.map(([f, name, role]) => `<figure>
               <div class="art" style="${faceArt(d, f)}"></div>
@@ -548,15 +628,17 @@ function detailView(d) {
             </figure>`).join("")}
           </div>
         </section>
+        ${commentPreview(d)}
       </div>
       <aside class="detail-side section">
-        <div class="ep-head"><h3>Episode</h3><span>${resume ? `${current - 1} dari ${d.eps} sudah ditonton` : `${d.eps} episode`}</span></div>
+        <div class="ep-head"><h3>${t("Episode")}</h3><span>${resume ? t("{a} dari {n} sudah ditonton", { a: current - 1, n: d.eps }) : t("{n} episode", { n: d.eps })}</span></div>
+        ${isOngoing(d) ? `<p class="ep-note">${scheduleText(d)}. ${state.vip ? t("Sebagai VIP kamu bisa menonton Ep {n} lebih dulu.", { n: aired(d) + 1 }) : t("VIP bisa menonton Ep {n} lebih dulu.", { n: aired(d) + 1 })}</p>` : ""}
         ${episodeRanges(d, current)}
         <ol class="ep-list" data-slot="eps" data-drama="${d.id}">${episodeRows(d, current)}</ol>
       </aside>
     </div>
     <section class="section">
-      <div class="section-head"><h3>Mungkin kamu suka</h3></div>
+      <div class="section-head"><h3>${t("Mungkin kamu suka")}</h3></div>
       <div class="rail rail-poster">${more.map((x) => posterCard(x)).join("")}</div>
     </section>`;
 }
@@ -581,22 +663,34 @@ function episodeRanges(d, current) {
   if (d.eps <= PAGE) return "";
   const active = rangeStart(current);
   const starts = Array.from({ length: Math.ceil(d.eps / PAGE) }, (_, i) => i * PAGE + 1);
-  return `<div class="ep-ranges" role="group" aria-label="Rentang episode">
+  return `<div class="ep-ranges" role="group" aria-label="${t("Rentang episode")}">
     ${starts.map((s) => `<button type="button" data-range="${s}" aria-pressed="${s === active}">${s}–${Math.min(s + PAGE - 1, d.eps)}</button>`).join("")}
   </div>`;
 }
 
 function episodeRows(d, current, start = rangeStart(current)) {
   const end = Math.min(start + PAGE - 1, d.eps);
+  const resume = CONTINUE.find((c) => c.id === d.id);
   let tiles = "";
   for (let n = start; n <= end; n++) {
-    const status = n < current ? "watched" : n === current ? "current" : "";
-    const label = status === "watched" ? "sudah ditonton" : status === "current" ? "lanjutkan" : `${episodeMinutes(d, n)} menit`;
-    tiles += `<li><button class="ep-tile art ${status}" type="button" style="${episodeArt(d, n)}" aria-label="Episode ${n}, ${label}">
+    const gate = access(d, n);
+    const status = gate === "open" ? (n < current ? "watched" : n === current ? "current" : "") : gate;
+    const label = status === "watched" ? t("sudah ditonton")
+      : status === "current" ? t("lanjutkan")
+      : status === "locked" ? t("terkunci, {p}", { p: rp(epPrice(d)) })
+      : status === "early" ? t("khusus VIP lebih dulu")
+      : status === "soon" ? t("belum tayang")
+      : t("{m} menit", { m: episodeMinutes(d, n) });
+    const pct = status === "current" && resume ? Math.max(4, Math.round((resume.t / (episodeMinutes(d, n) * 60)) * 100)) : 0;
+    tiles += `<li><button class="ep-tile art ${status}" type="button" style="${episodeArt(d, n)}" aria-label="${t("Episode {n}", { n })}, ${label}" ${status === "soon" ? "aria-disabled=\"true\"" : ""}>
       <span class="ep-num" aria-hidden="true">${n}</span>
       ${status === "current" ? `<span class="play glass" aria-hidden="true">${icon.play}</span>` : ""}
+      ${status === "locked" ? `<span class="ep-lock" aria-hidden="true">${ICON2.lock}</span>` : ""}
+      ${status === "early" ? `<span class="ep-flag vip" aria-hidden="true">VIP</span>` : ""}
+      ${status === "soon" ? `<span class="ep-flag" aria-hidden="true">${t("Segera")}</span>` : ""}
+      ${n <= FREE_EPS && !state.vip && !state.owned.has(d.id) && status !== "watched" && status !== "current" ? `<span class="ep-free" aria-hidden="true">${t("Gratis")}</span>` : ""}
       ${status === "watched" ? '<span class="progress"><i style="width:100%"></i></span>' : ""}
-      ${status === "current" && n > 1 ? '<span class="progress"><i style="width:40%"></i></span>' : ""}
+      ${pct ? `<span class="progress"><i style="width:${pct}%"></i></span>` : ""}
     </button></li>`;
   }
   return tiles;
@@ -611,18 +705,21 @@ function loginView() {
   return `<div class="auth">
     <div class="auth-wall" aria-hidden="true">${wall.map((d) => `<span class="art" style="${art(d)}"></span>`).join("")}</div>
     <form class="auth-card liquid" data-login novalidate>
-      <span class="brand-seal" aria-hidden="true">剧</span>
-      <h1>Masuk ke Juchang</h1>
-      <p class="auth-lead">Simpan riwayat tontonan dan Daftarku di semua perangkatmu.</p>
-      <label class="field"><span>Email</span>
-        <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" required>
+      <div class="auth-top">
+        <img class="auth-logo" src="img/dramachi-logo.png?v=2" alt="DramaChi" width="640" height="640">
+        <button class="lang-pill glass" type="button" data-act="lang" aria-label="${t("Bahasa aplikasi")}">${ICON2.globe}<span>${LANGS.find((l) => l.id === state.settings.lang).short}</span></button>
+      </div>
+      <h1>${t("Masuk ke DramaChi")}</h1>
+      <p class="auth-lead">${t("Simpan riwayat tontonan dan Daftarku di semua perangkatmu.")}</p>
+      <label class="field"><span>${t("Email")}</span>
+        <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="${t("nama@email.com")}" required>
       </label>
-      <label class="field"><span>Kata sandi</span>
-        <input type="password" name="password" autocomplete="current-password" placeholder="Minimal 6 karakter" required>
+      <label class="field"><span>${t("Kata sandi")}</span>
+        <input type="password" name="password" autocomplete="current-password" placeholder="${t("Minimal 6 karakter")}" required>
       </label>
       <p class="form-error" role="alert" hidden></p>
-      <button class="btn btn-gold" type="submit">Masuk</button>
-      <button class="btn btn-line" type="button" data-guest>Lanjut tanpa akun</button>
+      <button class="btn btn-gold" type="submit">${t("Masuk")}</button>
+      <button class="btn btn-line" type="button" data-guest>${t("Lanjut tanpa akun")}</button>
     </form>
   </div>`;
 }
@@ -630,44 +727,57 @@ function loginView() {
 function toggleRow(key, label, hint) {
   const on = state.settings[key];
   return `<li class="set-row">
-    <span><b>${label}</b><small>${hint}</small></span>
-    <button class="switch" type="button" role="switch" aria-checked="${on}" data-setting="${key}" aria-label="${label}"><i></i></button>
+    <span><b>${t(label)}</b><small>${t(hint)}</small></span>
+    <button class="switch" type="button" role="switch" aria-checked="${on}" data-setting="${key}" aria-label="${t(label)}"><i></i></button>
   </li>`;
 }
 
 function profileView() {
   const u = state.user;
   const done = CONTINUE.reduce((n, c) => n + c.ep - 1, 0);
+  const lang = LANGS.find((l) => l.id === state.settings.lang);
+  const until = state.vip ? new Date(state.vip).toLocaleDateString(LOCALE[state.settings.lang], { day: "numeric", month: "long", year: "numeric" }) : "";
   return `<div class="page profile">
     <div class="profile-head">
       <span class="monogram" aria-hidden="true">${esc(initial(u.name))}</span>
       <div>
-        <h1>${esc(u.name)}</h1>
-        <p>${u.guest ? "Riwayatmu hanya tersimpan di perangkat ini." : esc(u.email)}</p>
+        <h1>${esc(u.name)}${state.vip ? ` <span class="vip-tag">${ICON2.crown}VIP</span>` : ""}</h1>
+        <p>${u.guest ? t("Riwayatmu hanya tersimpan di perangkat ini.") : esc(u.email)}</p>
       </div>
-      ${u.guest ? '<a class="btn btn-gold" href="#/login">Masuk atau daftar</a>' : ""}
+      ${u.guest ? `<a class="btn btn-gold" href="#/login">${t("Masuk atau daftar")}</a>` : ""}
     </div>
+    <a class="vip-banner compact" href="#/vip">
+      <span class="vip-crown">${ICON2.crown}</span>
+      <span><b>${state.vip ? t("VIP aktif sampai {date}", { date: until }) : t("Coba DramaChi VIP")}</b><small>${state.vip ? t("Tanpa iklan, 1080p/4K, episode baru lebih dulu.") : t("Tanpa iklan, 1080p/4K, semua episode terbuka.")}</small></span>
+      <span class="set-value">${state.vip ? t("Kelola") : t("Lihat")}</span>
+    </a>
     <ul class="stats">
-      <li><b>${CONTINUE.length}</b><span>Sedang ditonton</span></li>
-      <li><b>${state.saved.size}</b><span>Di Daftarku</span></li>
-      <li><b>${done}</b><span>Episode selesai</span></li>
+      <li><b>${CONTINUE.length}</b><span>${t("Sedang ditonton")}</span></li>
+      <li><b>${state.saved.size}</b><span>${t("Di Daftarku")}</span></li>
+      <li><b>${done}</b><span>${t("Episode selesai")}</span></li>
     </ul>
     <section class="section">
-      <div class="section-head"><h3>Riwayat tontonan</h3></div>
+      <div class="section-head"><h3>${t("Riwayat tontonan")}</h3><span class="section-note">${syncText()}</span></div>
       ${continueRail()}
     </section>
     <section class="section settings">
-      <div class="section-head"><h3>Pengaturan</h3></div>
+      <div class="section-head"><h3>${t("Pengaturan")}</h3></div>
       <ul class="set-group">
-        <li class="set-row"><span><b>Bahasa subtitle</b><small>Berlaku untuk semua drama</small></span><em>Indonesia</em></li>
         <li class="set-row">
-          <span><b>Kualitas video</b><small>Ketuk untuk mengganti</small></span>
-          <button class="set-value" type="button" data-quality>${state.settings.quality}</button>
+          <span><b>${t("Bahasa aplikasi")}</b><small>${t("Menu, tombol, dan label")}</small></span>
+          <button class="set-value" type="button" data-act="lang">${lang.label}</button>
+        </li>
+        <li class="set-row"><span><b>${t("Bahasa subtitle")}</b><small>${t("Berlaku untuk semua drama")}</small></span><em>Indonesia</em></li>
+        <li class="set-row">
+          <span><b>${t("Kualitas video")}</b><small>${state.vip ? t("Ketuk untuk mengganti") : t("1080p dan 4K khusus VIP")}</small></span>
+          <button class="set-value" type="button" data-quality>${t(state.settings.quality)}</button>
         </li>
         ${toggleRow("autoplay", "Putar episode berikutnya", "Langsung lanjut saat episode selesai")}
+        ${toggleRow("danmaku", "Komentar per adegan", "Tampilkan reaksi penonton di layar saat menonton")}
+        ${toggleRow("hideSpoilers", "Sembunyikan spoiler", "Komentar bertanda spoiler diburamkan")}
         ${toggleRow("notify", "Kabari episode baru", "Untuk drama di Daftarku")}
       </ul>
-      ${u.guest ? "" : '<button class="logout" type="button" data-logout>Keluar</button>'}
+      ${u.guest ? "" : `<button class="logout" type="button" data-logout>${t("Keluar")}</button>`}
     </section>
   </div>`;
 }
@@ -682,30 +792,36 @@ function route() {
   const [view, id] = hash.split("/");
   if (!state.user && view !== "login") { location.replace("#/login"); return; }
   const detail = view === "d" && byId(id);
-  const nav = detail ? null : ["explore", "search", "list", "profile", "login"].includes(view) ? view : "home";
+  const playlist = view === "playlist" && state.playlists.find((p) => p.id === id);
+  const nav = detail ? null : playlist ? "list" : ["explore", "search", "list", "profile", "login", "vip", "interaktif"].includes(view) ? view : "home";
 
   document.body.classList.toggle("is-auth", nav === "login");
   document.body.classList.toggle("is-detail", !!detail);
   document.body.classList.toggle("is-page", nav && nav !== "home");
+  document.body.classList.toggle("is-sub", !!playlist || nav === "interaktif");
   document.querySelectorAll("[data-nav]").forEach((a) => {
     a.setAttribute("href", a.dataset.nav === "home" ? "#/" : `#/${a.dataset.nav}`);
     if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
 
   main.innerHTML = detail ? detailView(detail)
+    : playlist ? playlistView(playlist)
     : nav === "explore" ? exploreView()
     : nav === "search" ? searchView()
     : nav === "list" ? listView()
     : nav === "profile" ? profileView()
     : nav === "login" ? loginView()
+    : nav === "vip" ? vipView()
+    : nav === "interaktif" ? interactiveView()
     : homeView();
 
   const avatar = document.querySelector("[data-avatar]");
   avatar.textContent = initial(state.user?.name);
   const avatarLink = document.querySelector("[data-avatar-link]");
   if (nav === "profile") avatarLink.setAttribute("aria-current", "page"); else avatarLink.removeAttribute("aria-current");
+  document.body.classList.toggle("is-vip", !!state.vip);
 
-  document.title = detail ? `${detail.title} | Juchang` : "Juchang";
+  document.title = detail ? `${detail.title} | DramaChi` : playlist ? `${playlist.name} | DramaChi` : "DramaChi";
   window.scrollTo(0, 0);
   topbar.classList.toggle("scrolled", nav !== "home" && !detail);
   lenses.forEach((l) => l.update());
@@ -716,17 +832,15 @@ main.addEventListener("click", (e) => {
   const hero = e.target.closest("[data-hero]");
   if (hero) {
     state.hero = Number(hero.dataset.hero);
-    main.querySelector(".hero").outerHTML = heroView();
+    transition(() => { main.querySelector(".hero").outerHTML = heroView(); });
+    window.Motion?.heroChanged();
     return;
   }
   const chip = e.target.closest("[data-genre]");
   if (chip) {
     state.genre = chip.dataset.genre;
     main.querySelectorAll("[data-genre]").forEach((c) => c.setAttribute("aria-pressed", c === chip));
-    const rail = main.querySelector('[data-slot="genre-rail"]');
-    const gridSlot = main.querySelector('[data-slot="grid"]');
-    if (rail) { rail.innerHTML = genreRail(); rail.scrollLeft = 0; }
-    if (gridSlot) gridSlot.innerHTML = grid(filtered(), "Belum ada drama di genre ini.");
+    refreshLists();
     return;
   }
   const range = e.target.closest("[data-range]");
@@ -747,10 +861,13 @@ main.addEventListener("click", (e) => {
     return;
   }
   if (e.target.closest("[data-quality]")) {
+    // Free accounts cycle through the qualities they can use; 1080p and 4K are VIP only.
+    const allowed = state.vip ? QUALITIES : QUALITIES.filter((q) => !VIP_QUALITIES.includes(q));
     const q = state.settings.quality;
-    state.settings.quality = QUALITIES[(QUALITIES.indexOf(q) + 1) % QUALITIES.length];
-    e.target.closest("[data-quality]").textContent = state.settings.quality;
+    state.settings.quality = allowed[(allowed.indexOf(q) + 1) % allowed.length];
+    e.target.closest("[data-quality]").textContent = t(state.settings.quality);
     persist();
+    if (!state.vip && state.settings.quality === "720p") window.Motion?.toast(`<span>${t("1080p dan 4K khusus VIP")}</span><a href="#/vip">${t("Lihat VIP")}</a>`);
     return;
   }
   if (e.target.closest("[data-logout]")) {
@@ -773,8 +890,9 @@ main.addEventListener("click", (e) => {
     const on = state.saved.has(id);
     main.querySelectorAll(`[data-save="${id}"]`).forEach((b) => {
       b.setAttribute("aria-pressed", on);
-      b.setAttribute("aria-label", on ? "Hapus dari Daftarku" : "Simpan ke Daftarku");
+      b.setAttribute("aria-label", on ? t("Hapus dari Daftarku") : t("Simpan ke Daftarku"));
     });
+    if (on) learn(byId(id), 2);
   }
 });
 
@@ -784,8 +902,8 @@ main.addEventListener("submit", (e) => {
   e.preventDefault();
   const email = form.email.value.trim();
   const error = form.querySelector(".form-error");
-  const problem = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "Masukkan email yang valid, misalnya nama@email.com."
-    : form.password.value.length < 6 ? "Kata sandi minimal 6 karakter."
+  const problem = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? t("Masukkan email yang valid, misalnya nama@email.com.")
+    : form.password.value.length < 6 ? t("Kata sandi minimal 6 karakter.")
     : "";
   error.hidden = !problem;
   error.textContent = problem;
@@ -799,10 +917,10 @@ main.addEventListener("submit", (e) => {
 main.addEventListener("input", (e) => {
   if (!e.target.matches("[data-search]")) return;
   state.query = e.target.value;
-  main.querySelector('[data-slot="grid"]').innerHTML = grid(filtered({ byGenre: false }), "Tidak ada drama yang cocok. Coba judul lain atau nama pemain.");
+  main.querySelector('[data-slot="grid"]').innerHTML = grid(filtered({ byGenre: false }), t("Tidak ada drama yang cocok. Coba judul lain atau nama pemain."));
 });
 
-document.querySelector(".topbar .icon-btn").addEventListener("click", () => { location.hash = "#/search"; });
+document.querySelector("[data-search-btn]").addEventListener("click", () => { location.hash = "#/search"; });
 
 addEventListener("scroll", () => topbar.classList.toggle("scrolled", scrollY > 40 || document.body.classList.contains("is-page")), { passive: true });
 
@@ -894,9 +1012,9 @@ document.fonts?.ready.then(() => lenses.forEach((l) => l.update(true)));
 // Splash shows once per browser session.
 const splash = document.querySelector(".splash");
 let splashSeen = false;
-try { splashSeen = sessionStorage.getItem("juchang:splash") === "1"; sessionStorage.setItem("juchang:splash", "1"); } catch {}
+try { splashSeen = sessionStorage.getItem("dramachi:splash") === "1"; sessionStorage.setItem("dramachi:splash", "1"); } catch {}
 if (splashSeen) splash.remove();
 else setTimeout(() => { splash.classList.add("done"); setTimeout(() => splash.remove(), 600); }, 1600);
 
-addEventListener("hashchange", route);
-route();
+addEventListener("hashchange", () => transition(() => { route(); window.Motion?.afterRoute(); }));
+// features.js boots the first route once every view it adds is defined.

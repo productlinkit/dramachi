@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <base href="../public/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1B1D">
+  <title>DramaChi</title>
+  <link rel="icon" type="image/png" href="img/dramachi-mark.png?v=2">
+  <link rel="apple-touch-icon" href="img/dramachi-icon-180.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../legacy/styles.css">
+  <link rel="stylesheet" href="../legacy/motion.css">
+  <link rel="stylesheet" href="../legacy/features.css">
+</head>
+<body>
+  <div class="splash" aria-hidden="true">
+    <img class="splash-logo" src="img/dramachi-logo.png?v=2" alt="" width="640" height="640">
+    <span class="splash-tag" data-i18n="Drama China, sub Indonesia">Drama China, sub Indonesia</span>
+  </div>
+  <a class="skip" href="#main" data-i18n="Lewati ke konten">Lewati ke konten</a>
+
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="DramaChi, beranda" data-i18n-label="DramaChi, beranda">
+      <img class="brand-mark" src="img/dramachi-mark.png?v=2" alt="" width="36" height="36">
+      <span class="brand-name">Drama<b>Chi</b></span>
+    </a>
+    <nav class="topnav liquid" aria-label="Navigasi utama" data-i18n-label="Navigasi utama" data-lens>
+      <a href="#/" data-nav="home" data-i18n="Beranda">Beranda</a>
+      <a href="#/" data-nav="explore" data-i18n="Jelajah">Jelajah</a>
+      <a href="#/" data-nav="list" data-i18n="Daftarku">Daftarku</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="lang-pill glass" type="button" data-act="lang" aria-label="Bahasa aplikasi" data-i18n-label="Bahasa aplikasi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5s1.1-5.9 3.5-8.5z"/></svg>
+        <span data-lang-code>ID</span>
+      </button>
+      <button class="icon-btn glass" type="button" aria-label="Cari drama" data-i18n-label="Cari drama" data-search-btn>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      </button>
+      <a class="avatar" href="#/profile" aria-label="Profil" data-i18n-label="Profil" data-avatar-link>
+        <span data-avatar></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main"></main>
+
+  <div class="dock">
+    <nav class="dock-tabs liquid" aria-label="Navigasi bawah" data-i18n-label="Navigasi bawah" data-lens>
+      <a href="#/" data-nav="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></svg>
+        <span data-i18n="Beranda">Beranda</span>
+      </a>
+      <a href="#/" data-nav="explore">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+        <span data-i18n="Jelajah">Jelajah</span>
+      </a>
+      <a href="#/" data-nav="list">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>
+        <span data-i18n="Daftarku">Daftarku</span>
+      </a>
+    </nav>
+    <a class="dock-search liquid" href="#/" data-nav="search" aria-label="Cari" data-i18n-label="Cari">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+    </a>
+  </div>
+
+  <script src="../legacy/i18n.js"></script>
+  <script src="../legacy/app.js"></script>
+  <script src="../legacy/features.js"></script>
+  <script src="../legacy/motion.js"></script>
+</body>
+</html>

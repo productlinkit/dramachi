@@ -5,11 +5,13 @@
   --ink-3: #1E3235;
   --paper: #EDE6D6;
   --paper-dim: #A9B4AE;
-  --paper-faint: #6F7F7B;
+  --paper-faint: #93A19C; /* 5:1+ on every surface (WCAG AA) */
   --jade: #8FC9B5;
   --gold: #D8B26A;
   --gold-ink: #2A1F0C;
-  --cinnabar: #C8483A;
+  --cinnabar: #A8362B; /* white text on it = 6.5:1 */
+  --brand-red: #C8101E;
+  --brand-cream: #F4D9A6;
 
   --glass: rgba(237, 230, 214, 0.07);
   --glass-strong: rgba(21, 38, 40, 0.55);
@@ -71,12 +73,15 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   border-bottom: 1px solid var(--glass-line);
 }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand-seal {
-  display: grid; place-items: center; width: 32px; height: 32px;
-  background: var(--cinnabar); color: var(--paper);
-  font: 700 18px/1 var(--serif); border-radius: 7px;
+.brand-mark {
+  border-radius: 24%;
+  width: 36px; height: 36px; flex: none; object-fit: cover;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35));
+  transition: transform .4s cubic-bezier(.34, 1.56, .64, 1);
 }
-.brand-name { font-weight: 600; font-size: 17px; letter-spacing: .01em; }
+.brand:hover .brand-mark { transform: rotate(-8deg) scale(1.08); }
+.brand-name { font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+.brand-name b { font-weight: 700; color: var(--brand-cream); }
 .topnav { display: none; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .icon-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
@@ -515,12 +520,12 @@ body.is-detail .detail-side { padding: 28px var(--gutter) 0; }
   transition: opacity .5s, visibility .5s;
 }
 .splash.done { opacity: 0; visibility: hidden; }
-.splash-seal {
-  display: grid; place-items: center; width: 96px; height: 96px; border-radius: 22px;
-  background: var(--cinnabar); color: var(--paper); font: 900 58px/1 var(--serif);
-  animation: ink-in 1s cubic-bezier(.2, .7, .2, 1) both;
+.splash-logo {
+  width: min(168px, 42vw); height: auto; border-radius: 22%;
+  box-shadow: 0 24px 60px rgba(216, 178, 106, .28), 0 10px 24px rgba(0, 0, 0, .5);
+  animation: logo-pop .9s cubic-bezier(.34, 1.56, .64, 1) both;
 }
-.splash-name { font: 600 24px/1 var(--sans); animation: rise .6s .45s both; }
+@keyframes logo-pop { from { opacity: 0; transform: scale(.82) translateY(14px); } to { opacity: 1; transform: none; } }
 .splash-tag { color: var(--paper-faint); font-size: 14px; animation: rise .6s .6s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -545,7 +550,7 @@ body.is-auth { padding-bottom: 0; }
   margin: 0 8px calc(8px + env(safe-area-inset-bottom)); padding: 26px 20px 20px;
   border-radius: 30px;
 }
-.auth-card .brand-seal { width: 44px; height: 44px; font-size: 24px; border-radius: 10px; }
+.auth-logo { width: 64px; height: 64px; border-radius: 22%; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
 .auth-card h1 { margin: 4px 0 0; font: 600 26px/1.2 var(--sans); }
 .auth-lead { margin: -6px 0 4px; color: var(--paper-dim); font-size: 14px; }
 .field { display: grid; gap: 6px; }
