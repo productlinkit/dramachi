@@ -467,3 +467,38 @@ export function t(s, vars) {
   if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
   return out;
 }
+
+// VIP page (pass, checkout, savings calculator).
+Object.assign(DICT.en, {
+  "Tonton semuanya, tanpa jeda.": "Watch it all, no breaks.",
+  "Satu kartu untuk semua drama di DramaChi: tanpa iklan, gambar paling tajam, dan episode baru lebih dulu.": "One pass for every drama on DramaChi: no ads, the sharpest picture and new episodes first.",
+  "Kartu VIP {plan}": "VIP pass, {plan}", "Nama": "Name", "Status": "Status", "Paket": "Plan", "Aktif": "Active", "Berlaku sampai": "Valid until",
+  "Yang kamu dapat": "What you get",
+  "Tanpa VIP: iklan 6 detik sebelum episode": "Without VIP: a 6-second ad before each episode", "Tanpa VIP: sampai 720p": "Without VIP: up to 720p",
+  "Tanpa VIP: sesuai jadwal tayang": "Without VIP: on the release schedule", "Tanpa VIP: beli per episode atau per drama": "Without VIP: buy per episode or per drama",
+  "Hitung hematmu": "Work out your savings", "Berapa drama berbayar yang kamu tamatkan sebulan?": "How many paid dramas do you finish a month?", "{n} drama": "{n} dramas",
+  "Dengan VIP kamu hemat {p} sebulan.": "With VIP you save {p} a month.", "Untuk {n} drama sebulan, beli paket tamat masih lebih murah.": "For {n} drama a month, buying the full-drama pass is still cheaper.",
+  "Dihitung dari rata-rata paket tamat {p} per drama.": "Based on an average full-drama pass of {p}.",
+});
+Object.assign(DICT.ms, {
+  "Tonton semuanya, tanpa jeda.": "Tonton semuanya, tanpa henti.",
+  "Satu kartu untuk semua drama di DramaChi: tanpa iklan, gambar paling tajam, dan episode baru lebih dulu.": "Satu pas untuk semua drama di DramaChi: tanpa iklan, gambar paling tajam dan episod baharu lebih awal.",
+  "Kartu VIP {plan}": "Pas VIP {plan}", "Nama": "Nama", "Status": "Status", "Paket": "Pelan", "Aktif": "Aktif", "Berlaku sampai": "Sah hingga",
+  "Yang kamu dapat": "Apa yang anda dapat",
+  "Tanpa VIP: iklan 6 detik sebelum episode": "Tanpa VIP: iklan 6 saat sebelum episod", "Tanpa VIP: sampai 720p": "Tanpa VIP: sehingga 720p",
+  "Tanpa VIP: sesuai jadwal tayang": "Tanpa VIP: ikut jadual tayangan", "Tanpa VIP: beli per episode atau per drama": "Tanpa VIP: beli setiap episod atau setiap drama",
+  "Hitung hematmu": "Kira penjimatan anda", "Berapa drama berbayar yang kamu tamatkan sebulan?": "Berapa drama berbayar yang anda tamatkan sebulan?", "{n} drama": "{n} drama",
+  "Dengan VIP kamu hemat {p} sebulan.": "Dengan VIP anda jimat {p} sebulan.", "Untuk {n} drama sebulan, beli paket tamat masih lebih murah.": "Untuk {n} drama sebulan, membeli pakej tamat masih lebih murah.",
+  "Dihitung dari rata-rata paket tamat {p} per drama.": "Dikira daripada purata pakej tamat {p} setiap drama.",
+});
+Object.assign(DICT.zh, {
+  "Tonton semuanya, tanpa jeda.": "全部畅看，不被打断。",
+  "Satu kartu untuk semua drama di DramaChi: tanpa iklan, gambar paling tajam, dan episode baru lebih dulu.": "一张会员卡，畅看DramaChi全部剧集：免广告、最高画质、新剧集抢先看。",
+  "Kartu VIP {plan}": "VIP会员卡，{plan}", "Nama": "姓名", "Status": "状态", "Paket": "套餐", "Aktif": "已开通", "Berlaku sampai": "有效期至",
+  "Yang kamu dapat": "会员权益",
+  "Tanpa VIP: iklan 6 detik sebelum episode": "非会员：每集前6秒广告", "Tanpa VIP: sampai 720p": "非会员：最高720p",
+  "Tanpa VIP: sesuai jadwal tayang": "非会员：按播出时间", "Tanpa VIP: beli per episode atau per drama": "非会员：按集或按剧购买",
+  "Hitung hematmu": "算算能省多少", "Berapa drama berbayar yang kamu tamatkan sebulan?": "你每月看完几部付费剧？", "{n} drama": "{n}部",
+  "Dengan VIP kamu hemat {p} sebulan.": "开通VIP每月可省{p}。", "Untuk {n} drama sebulan, beli paket tamat masih lebih murah.": "每月{n}部剧时，购买整剧套餐更划算。",
+  "Dihitung dari rata-rata paket tamat {p} per drama.": "按整剧套餐平均每部{p}计算。",
+});

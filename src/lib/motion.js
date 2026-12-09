@@ -137,14 +137,21 @@ export function installGlobalMotion() {
   });
   document.addEventListener("pointerleave", untilt);
 
-  // Parallax variable for CSS.
+  // Parallax variable for CSS. Written only on the hero (the only thing that reads it), not on <html>:
+  // a custom property on the root makes the browser restyle the whole page every scroll frame.
   let queued = false;
+  let lastSy = -1;
   addEventListener("scroll", () => {
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      document.documentElement.style.setProperty("--sy", Math.min(scrollY, 1200).toFixed(0));
+      const sy = Math.min(Math.round(scrollY), 1200);
+      if (sy === lastSy) return;
+      lastSy = sy;
+      document.querySelectorAll(".hero, .detail-hero").forEach((h) => h.style.setProperty("--sy", sy));
     });
   }, { passive: true });
+  // A new page starts at the top; reset so its hero picks the value up again.
+  addEventListener("hashchange", () => { lastSy = -1; });
 }

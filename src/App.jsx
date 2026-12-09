@@ -11,7 +11,8 @@ import Home from "./pages/Home.jsx";
 import Detail from "./pages/Detail.jsx";
 import Interactive from "./pages/Interactive.jsx";
 import { Explore, MyList, PlaylistPage, Search } from "./pages/Browse.jsx";
-import { Login, Profile, Vip } from "./pages/Account.jsx";
+import { Login, Profile } from "./pages/Account.jsx";
+import Vip from "./pages/Vip.jsx";
 import { t } from "./i18n.js";
 
 const PAGES = ["explore", "search", "list", "profile", "login", "vip", "interaktif"];

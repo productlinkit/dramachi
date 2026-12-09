@@ -234,7 +234,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 .rail {
   display: grid; grid-auto-flow: column; gap: 12px;
-  overflow-x: auto; scroll-snap-type: x mandatory;
+  overflow-x: auto; scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
   padding: 0 var(--gutter) 4px;
   scroll-padding: 0 var(--gutter);
   scrollbar-width: none;

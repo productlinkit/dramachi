@@ -25,11 +25,15 @@ function Hero() {
   useEffect(() => {
     let last = performance.now();
     let raf;
+    // Pause while the hero is scrolled out of view, so scrolling the rest of the page stays light.
+    let inView = true;
+    const io = new IntersectionObserver(([en]) => { inView = en.isIntersecting; });
+    if (ref.current) io.observe(ref.current);
     const loop = (now) => {
       const dt = now - last;
       last = now;
       const h = ref.current;
-      if (h && !reduce() && !splashUp() && !getState().player && document.visibilityState === "visible" && !h.matches(":hover, :focus-within")) {
+      if (h && inView && !reduce() && !splashUp() && !getState().player && document.visibilityState === "visible" && !h.matches(":hover, :focus-within")) {
         progress.current += dt / HERO_MS;
         if (progress.current >= 1) { progress.current = 0; setHero((getState().hero + 1) % FEATURED.length); }
         h.style.setProperty("--hp", progress.current.toFixed(4));
@@ -37,7 +41,7 @@ function Hero() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); };
   }, []);
 
   // Touch swipe and pointer parallax.

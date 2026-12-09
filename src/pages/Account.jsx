@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { useStore } from "../store.js";
 import { LANGS, LOCALE, t } from "../i18n.js";
-import { DRAMAS, VIP_MONTH, VIP_YEAR, rp } from "../data/catalog.js";
+import { DRAMAS } from "../data/catalog.js";
 import { art, initial } from "../lib/logic.js";
-import { continueAsGuest, cycleQuality, login, logout, openSheet, setSetting, startVip, stopVip } from "../lib/actions.jsx";
+import { continueAsGuest, cycleQuality, login, logout, openSheet, setSetting } from "../lib/actions.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { ContinueSection, Stagger } from "../components/common.jsx";
 
@@ -106,56 +106,6 @@ export function Profile() {
         </Stagger>
         {!u.guest && <button className="logout" type="button" onClick={logout}>{t("Keluar")}</button>}
       </section>
-    </div>
-  );
-}
-
-export function Vip() {
-  const { vip, settings } = useStore();
-  const [plan, setPlan] = useState("year");
-  const perks = [
-    [Icon.noads, "Tanpa iklan", "Langsung ke cerita, tidak ada iklan sebelum episode."],
-    [Icon.hd, "1080p dan 4K", "Gambar paling tajam di layar besar."],
-    [Icon.clock, "Episode baru lebih dulu", "Tonton episode berikutnya 24 jam sebelum pengguna lain."],
-    [Icon.unlock, "Semua episode terbuka", "Tidak perlu beli per drama selama VIP aktif."],
-  ];
-  const until = vip ? untilText(vip, settings.lang) : "";
-  return (
-    <div className="page vip-page">
-      <div className="vip-hero">
-        <span className="vip-crown"><Icon.crown /></span>
-        <h1 className="page-title">DramaChi VIP</h1>
-        <p>{vip ? t("VIP aktif sampai {date}.", { date: until }) : t("Satu langganan untuk semua drama, tanpa iklan.")}</p>
-      </div>
-      <Stagger as="ul" className="vip-perks" itemsKey="perks">
-        {perks.map(([Ic, h, p]) => <li key={h} className="glass"><Ic /><b>{t(h)}</b><span>{t(p)}</span></li>)}
-      </Stagger>
-      {vip ? (
-        <div className="vip-active"><button className="btn btn-line" type="button" onClick={stopVip}>{t("Berhenti VIP")}</button></div>
-      ) : (
-        <>
-          <div className="vip-plans" role="radiogroup" aria-label={t("Pilih paket")}>
-            <button className="vip-plan" type="button" role="radio" aria-checked={plan === "month"} onClick={() => setPlan("month")}>
-              <b>{t("Bulanan")}</b><span className="vip-price">{rp(VIP_MONTH)}<small>/{t("bulan")}</small></span><small>{t("Bisa berhenti kapan saja")}</small>
-            </button>
-            <button className="vip-plan" type="button" role="radio" aria-checked={plan === "year"} onClick={() => setPlan("year")}>
-              <span className="vip-flag">{t("Hemat {s}%", { s: Math.round((1 - VIP_YEAR / (VIP_MONTH * 12)) * 100) })}</span>
-              <b>{t("Tahunan")}</b><span className="vip-price">{rp(VIP_YEAR)}<small>/{t("tahun")}</small></span><small>{t("Setara {p} per bulan", { p: rp(Math.round(VIP_YEAR / 12 / 100) * 100) })}</small>
-            </button>
-          </div>
-          <div className="vip-cta"><button className="btn btn-gold" type="button" onClick={() => startVip(plan === "year")}><Icon.crown />{t("Mulai VIP")}</button></div>
-        </>
-      )}
-      <table className="vip-compare">
-        <thead><tr><th></th><th>{t("Gratis")}</th><th>VIP</th></tr></thead>
-        <tbody>
-          <tr><td>{t("Iklan sebelum episode")}</td><td>{t("Ada")}</td><td>{t("Tidak ada")}</td></tr>
-          <tr><td>{t("Kualitas video")}</td><td>720p</td><td>1080p / 4K</td></tr>
-          <tr><td>{t("Episode baru")}</td><td>{t("Sesuai jadwal")}</td><td>{t("24 jam lebih awal")}</td></tr>
-          <tr><td>{t("Episode berbayar")}</td><td>{t("Beli per drama")}</td><td>{t("Semua terbuka")}</td></tr>
-        </tbody>
-      </table>
-      <p className="sheet-note">{t("Prototipe: pembayaran hanya simulasi, tidak ada tagihan.")}</p>
     </div>
   );
 }

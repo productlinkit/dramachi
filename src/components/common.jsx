@@ -123,8 +123,16 @@ export function RailSection({ title, note, link, children, className = "rail-pos
   useEffect(() => {
     const r = rail.current;
     if (!r) return;
-    const update = () => setEdge({ start: r.scrollLeft < 4, end: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4 });
-    update();
+    // Only re-render when an arrow actually flips; scroll fires every frame.
+    let queued = false;
+    const measure = () => {
+      queued = false;
+      const start = r.scrollLeft < 4;
+      const end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 4;
+      setEdge((e) => (e.start === start && e.end === end ? e : { start, end }));
+    };
+    const update = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
+    measure();
     r.addEventListener("scroll", update, { passive: true });
     addEventListener("resize", update);
     // Mouse drag to scroll; a drag never counts as a click on the card underneath.
@@ -172,8 +180,8 @@ export function RailSection({ title, note, link, children, className = "rail-pos
         {note && <span className="section-note">{note}</span>}
         {link}
         <div className="rail-nav">
-          <button className="icon-btn glass" type="button" aria-label={t("Geser ke kiri")} disabled={edge.start} onClick={() => scroll(-1)}><Icon.back /></button>
-          <button className="icon-btn glass" type="button" aria-label={t("Geser ke kanan")} disabled={edge.end} onClick={() => scroll(1)}><Icon.back /></button>
+          <button className="icon-btn glass" type="button" data-dir="-1" aria-label={t("Geser ke kiri")} disabled={edge.start} onClick={() => scroll(-1)}><Icon.back /></button>
+          <button className="icon-btn glass" type="button" data-dir="1" aria-label={t("Geser ke kanan")} disabled={edge.end} onClick={() => scroll(1)}><Icon.back /></button>
         </div>
       </div>
       {between}
