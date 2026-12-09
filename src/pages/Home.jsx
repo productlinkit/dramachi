@@ -71,7 +71,7 @@ function Hero() {
       <div className="hero-art art" style={art(d)} />
       <div className="hero-cover art" style={art(d)} aria-hidden="true" />
       <div className="hero-stage" aria-hidden="true">
-        <p className="hero-cn" lang="zh" style={{ "--n": [...d.cn].length }}>{d.cn}</p>
+        <p className="hero-cn" lang="zh-Hans" style={{ "--n": [...d.cn].length }}>{d.cn}</p>
       </div>
       <div className="hero-panel glass">
         <Tags d={d} extra={[isOngoing(d) ? t("Berjalan") : t("Tamat")]} />
@@ -124,11 +124,12 @@ export function TropeChips() {
 
 export default function Home() {
   const { trope, vip } = useStore();
-  const newest = DRAMAS.filter((d) => d.isNew);
-  const shorts = DRAMAS.filter((d) => d.short);
+  const CAP = 12; // a rail longer than this stops being browsable; "Lihat semua" covers the rest
+  const newest = DRAMAS.filter((d) => d.isNew).slice(0, CAP);
+  const shorts = DRAMAS.filter((d) => d.short).slice(0, CAP);
   const forYou = picks(10);
-  const tropeList = DRAMAS.filter((d) => trope === "all" || d.tropes.includes(trope));
-  const gems = gemList();
+  const tropeList = DRAMAS.filter((d) => trope === "all" || d.tropes.includes(trope)).slice(0, CAP);
+  const gems = gemList().slice(0, CAP);
 
   return (
     <>
@@ -139,21 +140,7 @@ export default function Home() {
         {forYou.map((p, i) => <PosterCard key={p.d.id} d={p.d} sub={<span className="why">{whyText(p, i)}</span>} />)}
       </RailSection>
       <RailSection title={<><Icon.fire />{t("Trending minggu ini")}</>} link={<a href="#/explore">{t("Lihat semua")}</a>} className="rail-rank" itemsKey="trending">
-        {TRENDING.map(([id, move], i) => <PosterCard key={id} d={byId(id)} rank={i + 1} move={move} sub={fmtViews(views(byId(id)))} />)}
-      </RailSection>
-      <InteractiveBanner />
-      <RailSection title={t("Cari per trope")} note={t("Pilih cerita yang kamu suka, bukan cuma genre")} between={<TropeChips />}
-        itemsKey={trope} railProps={{ "data-slot": "trope-rail" }}>
-        {tropeList.map((d) => <PosterCard key={d.id} d={d} />)}
-      </RailSection>
-      <RailSection title={<><Icon.gem />{t("Hidden gem")}</>} note={t("Rating tinggi, belum banyak yang tahu")} itemsKey={gems.map((d) => d.id).join()}>
-        {gems.map((d) => <PosterCard key={d.id} d={d} sub={`★ ${dec(rating(d))} · ${fmtViews(views(d))}`} />)}
-      </RailSection>
-      <RailSection title={t("Drama pendek")} note={t("Sekitar 2 menit per episode")} itemsKey="shorts">
-        {shorts.map((d) => <PosterCard key={d.id} d={d} />)}
-      </RailSection>
-      <RailSection title={t("Rilis 2026")} itemsKey="new">
-        {newest.map((d) => <PosterCard key={d.id} d={d} />)}
+        {TRENDING.slice(0, 10).map(([id, move], i) => <PosterCard key={id} d={byId(id)} rank={i + 1} move={move} sub={fmtViews(views(byId(id)))} />)}
       </RailSection>
       {!vip && (
         <section className="section">
@@ -164,6 +151,20 @@ export default function Home() {
           </a>
         </section>
       )}
+      <RailSection title={t("Cari per trope")} note={t("Pilih cerita yang kamu suka, bukan cuma genre")} between={<TropeChips />}
+        link={<a href="#/explore">{t("Lihat semua")}</a>} itemsKey={trope} railProps={{ "data-slot": "trope-rail" }}>
+        {tropeList.map((d) => <PosterCard key={d.id} d={d} />)}
+      </RailSection>
+      <RailSection title={t("Baru rilis")} note={t("Episode pertama tayang bulan ini")} itemsKey="new">
+        {newest.map((d) => <PosterCard key={d.id} d={d} />)}
+      </RailSection>
+      <InteractiveBanner />
+      <RailSection title={<><Icon.gem />{t("Hidden gem")}</>} note={t("Rating tinggi, belum banyak yang tahu")} itemsKey={gems.map((d) => d.id).join()}>
+        {gems.map((d) => <PosterCard key={d.id} d={d} sub={`★ ${dec(rating(d))} · ${fmtViews(views(d))}`} />)}
+      </RailSection>
+      <RailSection title={t("Drama pendek")} note={t("Sekitar 2 menit per episode")} itemsKey="shorts">
+        {shorts.map((d) => <PosterCard key={d.id} d={d} />)}
+      </RailSection>
     </>
   );
 }

@@ -2,28 +2,35 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.js";
 import { LANGS, t } from "../i18n.js";
-import { FREE_EPS, VIP_MONTH, rp, byId } from "../data/catalog.js";
+import { FREE_EPS, VIP_MONTH, rp, byId, epCoins } from "../data/catalog.js";
 import { art, costToFinish, currentEp, pricing, statusText } from "../lib/logic.js";
-import { buyDrama, buyEpisode, closePlayerNow, closeSheet, createPlaylist, go, openSheet, setLang, togglePlaylistItem } from "../lib/actions.jsx";
+import { buyEpisode, closePlayerNow, closeSheet, createPlaylist, go, openSheet, setLang, togglePlaylistItem } from "../lib/actions.jsx";
 import { reduce } from "../lib/motion.js";
 import { Icon } from "./Icon.jsx";
 import { EpBar, PlaylistCover } from "./common.jsx";
+import { Checkout, CoinShop, VipStop, checkoutTitle } from "./Checkout.jsx";
 
 function DramaRow({ d }) {
   return <div className="sheet-drama"><span className="art" style={art(d)} /><span><b>{d.title}</b><small>{statusText(d)}</small></span></div>;
 }
 
 // Pick one option, then confirm with a single button. Nothing is bought on the first tap.
+// Unlock flow: free episodes play straight away; a paid one opens here with three ways in:
+// coins for this episode, the full-drama pass, or VIP. Coins are preselected when the balance covers it.
 function PriceSheet({ d, n }) {
+  const { coins } = useStore();
   const p = pricing(d);
+  const cost = epCoins(d);
+  const enough = coins >= cost;
   const from = n || currentEp(d);
-  const [choice, setChoice] = useState("drama");
+  const [choice, setChoice] = useState(n && enough ? "ep" : "drama");
   const confirm = () => {
-    if (choice === "ep") buyEpisode(d, n);
-    else if (choice === "vip") { closeSheet(); closePlayerNow(); go("#/vip"); }
-    else buyDrama(d);
+    if (choice === "ep") {
+      if (!buyEpisode(d, n)) openSheet({ type: "coins", need: cost, then: { id: d.id, n } });
+    } else if (choice === "vip") { closeSheet(); closePlayerNow(); go("#/vip"); }
+    else openSheet({ type: "checkout", product: { kind: "drama", id: d.id }, step: "method" });
   };
-  const label = choice === "ep" ? `${t("Buka episode {n}", { n })} · ${rp(p.perEp)}`
+  const label = choice === "ep" ? (enough ? t("Buka episode {n} · {c} koin", { n, c: cost }) : t("Isi koin untuk membuka Ep {n}", { n }))
     : choice === "vip" ? t("Lihat paket VIP")
     : `${t("Beli paket tamat")} · ${rp(p.bundle)}`;
   const opt = ({ value, title, sub, price, extra }) => (
@@ -39,7 +46,9 @@ function PriceSheet({ d, n }) {
       <DramaRow d={d} />
       <fieldset className="offers">
         <legend className="sheet-lead">{n ? t("Pilih cara membuka episode {n}", { n }) : t("Pilih paket")}</legend>
-        {n ? opt({ value: "ep", title: t("Episode {n} saja", { n }), sub: t("Sekali bayar, tonton ulang kapan saja"), price: <b>{rp(p.perEp)}</b> }) : null}
+        {n ? opt({ value: "ep", title: t("Episode {n} saja", { n }),
+          sub: enough ? t("Pakai koin. Saldo {c} koin", { c: coins }) : t("Saldo {c} koin, isi koin dulu", { c: coins }),
+          price: <span className="coin-price"><Icon.coin /><b>{cost}</b><small>{t("koin")}</small></span> }) : null}
         {opt({ value: "drama", title: t("Paket tamat"), sub: t("Semua {n} episode, termasuk yang belum tayang", { n: d.eps }),
           price: <><b>{rp(p.bundle)}</b><s>{rp(p.total)}</s></>,
           extra: <span className="save-badge">{t("Paling hemat, {s}% lebih murah", { s: p.save })}</span> })}
@@ -108,7 +117,8 @@ function LangSheet() {
         {LANGS.map((l) => (
           <li key={l.id}>
             <button className="pick-row lang-row" type="button" role="radio" aria-checked={settings.lang === l.id} aria-pressed={settings.lang === l.id} onClick={() => setLang(l.id)}>
-              <span className="lang-code">{l.short}</span><span><b>{l.label}</b><small>{l.hint}</small></span><i className="tick"><Icon.check /></i>
+              <span className="lang-code" lang={l.id === "zh" ? "zh-Hans" : l.id}>{l.short}</span>
+              <span lang={l.id === "zh" ? "zh-Hans" : l.id}><b>{l.label}</b><small>{l.hint}</small></span><i className="tick"><Icon.check /></i>
             </button>
           </li>
         ))}
@@ -122,6 +132,8 @@ function titleOf(s) {
   if (s.type === "price") return s.n ? t("Buka episode {n}", { n: s.n }) : t("Tamat dengan harga pasti");
   if (s.type === "playlist") return t("Simpan ke playlist");
   if (s.type === "newPlaylist") return t("Playlist baru");
+  if (s.type === "checkout" || s.type === "vipStop") return checkoutTitle(s);
+  if (s.type === "coins") return t("Isi koin");
   return t("Bahasa aplikasi");
 }
 
@@ -155,7 +167,17 @@ export default function SheetHost() {
     if (!shown || !layer.current) return;
     const body = layer.current.querySelector(".sheet-body");
     (body.querySelector("input:checked") || body.querySelector("button, input, a"))?.focus({ preventScroll: true });
-  }, [shown?.type, shown?.id, shown?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown?.type, shown?.id, shown?.n, shown?.step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Everything behind an open sheet is inert: no Tab, no screen-reader browsing, no stray clicks.
+  // The toast stays live so its link can still be used.
+  const isShown = !!shown;
+  useEffect(() => {
+    if (!isShown || !layer.current) return;
+    const others = [...layer.current.parentElement.children].filter((el) => el !== layer.current && !el.inert && !el.matches(".toast"));
+    others.forEach((el) => { el.inert = true; });
+    return () => others.forEach((el) => { el.inert = false; });
+  }, [isShown]);
 
   // Capture phase, so Esc closes the sheet without also closing a player underneath it.
   useEffect(() => {
@@ -172,15 +194,18 @@ export default function SheetHost() {
   return (
     <div className={`sheet-layer${open ? " open" : ""}`} ref={layer}>
       <div className="sheet-backdrop" onClick={closeSheet} />
-      <section className={`sheet liquid${shown.type === "price" ? " price-sheet" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+      <section className={`sheet liquid${shown.type === "price" ? " price-sheet" : ""}${shown.type === "checkout" ? " vip-sheet" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <span className="sheet-grip" aria-hidden="true" />
-        <header className="sheet-head"><h2>{title}</h2>
-          <button className="icon-btn" type="button" aria-label={t("Tutup")} onClick={closeSheet}><Icon.close /></button></header>
+        <div className="sheet-head"><h2>{title}</h2>
+          <button className="icon-btn" type="button" aria-label={t("Tutup")} onClick={closeSheet}><Icon.close /></button></div>
         <div className="sheet-body">
           {shown.type === "price" && <PriceSheet key={`${shown.id}${shown.n}`} d={d} n={shown.n} />}
           {shown.type === "playlist" && <PlaylistSheet d={d} />}
           {shown.type === "newPlaylist" && <NewPlaylistForm />}
           {shown.type === "lang" && <LangSheet />}
+          {shown.type === "checkout" && <Checkout sheet={shown} />}
+          {shown.type === "coins" && <CoinShop sheet={shown} />}
+          {shown.type === "vipStop" && <VipStop />}
         </div>
       </section>
     </div>

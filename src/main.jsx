@@ -3,6 +3,7 @@ import "./styles/styles.css";
 import "./styles/motion.css";
 import "./styles/features.css";
 import "./styles/vip.css";
+import "./styles/system.css";
 import App from "./App.jsx";
 import { getState, setState } from "./store.js";
 

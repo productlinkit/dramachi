@@ -1,7 +1,7 @@
 // Every state change the UI can make. Components call these; nothing else writes to the store.
 import { Fragment } from "react";
 import { getState, setState } from "../store.js";
-import { VIP_QUALITIES, QUALITIES, byId } from "../data/catalog.js";
+import { VIP_QUALITIES, QUALITIES, byId, epCoins } from "../data/catalog.js";
 import { LANGS, t } from "../i18n.js";
 
 export const go = (hash) => { location.hash = hash; };
@@ -38,25 +38,42 @@ export function saveProgress(d, ep, sec) {
 }
 
 /* ---------- Purchases and VIP ---------- */
-export function buyEpisode(d, n) {
-  setState((s) => ({ unlocked: new Set(s.unlocked).add(`${d.id}:${n}`), sheet: null }));
-  toast(<span>{t("Episode {n} terbuka", { n })}</span>);
+// Unlock one episode with coins. Returns false (and changes nothing) when the balance is short.
+export function buyEpisode(d, n, { close = true } = {}) {
+  const cost = epCoins(d);
+  if (getState().coins < cost) return false;
+  setState((s) => ({ coins: s.coins - cost, unlocked: new Set(s.unlocked).add(`${d.id}:${n}`), ...(close ? { sheet: null } : {}) }));
+  toast(<span>{t("Episode {n} terbuka, {c} koin terpakai", { n, c: cost })}</span>);
+  return true;
 }
+// Called once the full-drama payment succeeds; the checkout sheet shows the confirmation.
 export function buyDrama(d) {
-  setState((s) => ({ owned: new Set(s.owned).add(d.id), sheet: null }));
-  toast(<span>{tNode("{title} sekarang milikmu, semua episode terbuka", { title: <b>{d.title}</b> })}</span>);
+  setState((s) => ({ owned: new Set(s.owned).add(d.id) }));
 }
-export function startVip(yearly) {
+export function addCoins(pack) {
+  setState((s) => ({ coins: s.coins + pack.coins + pack.bonus }));
+}
+// Called once a (simulated) payment succeeds. The checkout sheet shows its own confirmation.
+export function startVip(yearly, method = "") {
   const until = new Date();
   until.setMonth(until.getMonth() + (yearly ? 12 : 1));
   const s = getState();
-  setState({ vip: until.getTime(), settings: { ...s.settings, quality: s.settings.quality === "Otomatis" ? "1080p" : s.settings.quality } });
-  toast(<span>{t("Selamat datang di VIP. Iklan hilang, semua episode terbuka.")}</span>);
+  setState({
+    vip: until.getTime(),
+    sub: { plan: yearly ? "year" : "month", method, renew: true },
+    settings: { ...s.settings, quality: s.settings.quality === "Otomatis" ? "1080p" : s.settings.quality },
+  });
 }
+// Ends VIP right away (when it runs out). Cancelling from the VIP page only stops the renewal.
 export function stopVip() {
   const s = getState();
-  setState({ vip: false, settings: { ...s.settings, quality: VIP_QUALITIES.includes(s.settings.quality) ? "Otomatis" : s.settings.quality } });
-  toast(<span>{t("VIP dihentikan")}</span>);
+  setState({ vip: false, sub: null, settings: { ...s.settings, quality: VIP_QUALITIES.includes(s.settings.quality) ? "Otomatis" : s.settings.quality } });
+}
+export function setRenew(on) {
+  const s = getState();
+  if (!s.vip) return;
+  setState({ sub: { plan: "month", method: "", ...s.sub, renew: on }, sheet: null });
+  toast(<span>{on ? t("Perpanjangan otomatis dinyalakan lagi.") : t("Perpanjangan otomatis dimatikan. VIP tetap aktif sampai masa berlakunya habis.")}</span>);
 }
 
 /* ---------- Settings ---------- */
@@ -77,10 +94,22 @@ export function cycleQuality() {
 }
 
 /* ---------- Account ---------- */
+// Signing in from guest mode keeps everything the guest built up on this device and moves it to the
+// account: watch history, My List, playlists, purchases, coins and taste.
 export function login(email) {
+  const s = getState();
   const local = email.split("@")[0].replace(/[._-]+/g, " ");
-  setState({ user: { name: local.replace(/\b\w/g, (c) => c.toUpperCase()), email } });
+  const wasGuest = !!s.user?.guest;
+  setState({ user: { name: local.replace(/\b\w/g, (c) => c.toUpperCase()), email, syncedAt: Date.now() } });
   go("#/");
+  if (wasGuest) {
+    toast(<span>{t("Riwayat tamu dipindahkan ke akunmu: {a} tontonan, {b} di Daftarku, {c} playlist.", { a: s.continue.length, b: s.saved.size, c: s.playlists.length })}</span>);
+  }
+}
+// What guest mode has saved so far; shown on the login and profile screens.
+export function guestSummary() {
+  const s = getState();
+  return { history: s.continue.length, saved: s.saved.size, playlists: s.playlists.length, coins: s.coins };
 }
 export function continueAsGuest() {
   setState({ user: { name: "Tamu", guest: true } });

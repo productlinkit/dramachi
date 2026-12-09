@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.js";
 import { t } from "../i18n.js";
-import { FREE_EPS, epPrice, rp } from "../data/catalog.js";
+import { FREE_EPS, epCoins } from "../data/catalog.js";
 import {
   PAGE, access, aired, art, episodeArt, episodeMinutes, faceArt, fmtTime, fmtViews, isOngoing, picks,
   rangeStart, rating, dec, resumeOf, scheduleText, statusText, tropeLabel, views,
@@ -60,21 +60,22 @@ function EpisodeTiles({ d, current, start }) {
     const status = gate === "open" ? (n < current ? "watched" : n === current ? "current" : "") : gate;
     const label = status === "watched" ? t("sudah ditonton")
       : status === "current" ? t("lanjutkan")
-      : status === "locked" ? t("terkunci, {p}", { p: rp(epPrice(d)) })
+      : status === "locked" ? t("terkunci, {c} koin", { c: epCoins(d) })
       : status === "early" ? t("khusus VIP lebih dulu")
       : status === "soon" ? t("belum tayang")
       : t("{m} menit", { m: episodeMinutes(d, n) });
     const pct = status === "current" && resume ? Math.max(4, Math.round((resume.t / (episodeMinutes(d, n) * 60)) * 100)) : 0;
+    const isFree = n <= FREE_EPS && !vip && !owned.has(d.id) && status !== "watched" && status !== "current";
     tiles.push(
       <li key={n}>
-        <button className={`ep-tile art ${status}`} type="button" style={episodeArt(d, n)} aria-label={`${t("Episode {n}", { n })}, ${label}`}
+        <button className={`ep-tile art ${status}`} type="button" style={episodeArt(d, n)} aria-label={`${t("Episode {n}", { n })}${isFree ? ` ${t("Gratis")}` : ""}, ${label}`}
           aria-disabled={status === "soon" || undefined} onClick={(e) => pressEpisode(d, n, e.currentTarget)}>
           <span className="ep-num" aria-hidden="true">{n}</span>
           {status === "current" && <span className="play glass" aria-hidden="true"><Icon.play /></span>}
-          {status === "locked" && <span className="ep-lock" aria-hidden="true"><Icon.lock /></span>}
+          {status === "locked" && <span className="ep-lock" aria-hidden="true"><Icon.coin /><b>{epCoins(d)}</b></span>}
           {status === "early" && <span className="ep-flag vip" aria-hidden="true">VIP</span>}
           {status === "soon" && <span className="ep-flag" aria-hidden="true">{t("Segera")}</span>}
-          {n <= FREE_EPS && !vip && !owned.has(d.id) && status !== "watched" && status !== "current" && <span className="ep-free" aria-hidden="true">{t("Gratis")}</span>}
+          {isFree && <span className="ep-free" aria-hidden="true">{t("Gratis")}</span>}
           {status === "watched" && <span className="progress"><i style={{ width: "100%" }} /></span>}
           {pct ? <span className="progress"><i style={{ width: `${pct}%` }} /></span> : null}
         </button>
@@ -115,7 +116,7 @@ export default function Detail({ d }) {
         <div className="detail-body">
           <Tags d={d} extra={[t("Sub Indonesia")]} />
           <h1>{d.title}</h1>
-          <p className="detail-cn" lang="zh">{d.cn}</p>
+          <p className="detail-cn" lang="zh-Hans">{d.cn}</p>
           <p className={`status-line ${isOngoing(d) ? "live" : "done"}`}><i aria-hidden="true" />{statusText(d)}{isOngoing(d) ? ` · ${scheduleText(d)}` : ` · ${t("Bisa ditonton sampai habis tanpa menunggu")}`}</p>
           <div className="trope-tags">{d.tropes.map((x) => <button key={x} type="button" className="trope-tag" onClick={() => tropeLink(x)}>#{tropeLabel(x)}</button>)}</div>
           <p className="synopsis">{d.synopsis}</p>
@@ -132,8 +133,8 @@ export default function Detail({ d }) {
           )}
           <div data-slot="price"><PriceCard d={d} /></div>
           <section className="section flush">
-            <div className="section-head flush"><h3>{t("Pemain")}</h3></div>
-            <Stagger className="cast" itemsKey={d.id}>
+            <div className="section-head flush"><h2>{t("Pemain")}</h2></div>
+            <Stagger className="cast" itemsKey={d.id} tabIndex={0} role="region" aria-label={t("Pemain")}>
               {d.cast.map(([f, name, role]) => (
                 <figure key={name}>
                   <div className="art" style={faceArt(d, f)} />
@@ -145,7 +146,7 @@ export default function Detail({ d }) {
           <CommentPreview d={d} />
         </div>
         <aside className="detail-side section">
-          <div className="ep-head"><h3>{t("Episode")}</h3><span>{resume ? t("{a} dari {n} sudah ditonton", { a: current - 1, n: d.eps }) : t("{n} episode", { n: d.eps })}</span></div>
+          <div className="ep-head"><h2>{t("Episode")}</h2><span>{resume ? t("{a} dari {n} sudah ditonton", { a: current - 1, n: d.eps }) : t("{n} episode", { n: d.eps })}</span></div>
           {isOngoing(d) && <p className="ep-note">{scheduleText(d)}. {vip ? t("Sebagai VIP kamu bisa menonton Ep {n} lebih dulu.", { n: aired(d) + 1 }) : t("VIP bisa menonton Ep {n} lebih dulu.", { n: aired(d) + 1 })}</p>}
           <EpisodeRanges d={d} start={start} onPick={setStart} />
           <EpisodeTiles d={d} current={current} start={start} />

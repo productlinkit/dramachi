@@ -23,6 +23,8 @@ function useLens(barRef, lensRef, nav) {
     const markUnder = (el) => items.forEach((a) => a.classList.toggle("under-lens", a === el));
     function moveTo(el) {
       if (!el) { lens.style.opacity = 0; return; }
+      // Coming back from the login screen the bar is still display:none during this effect; measure once it shows.
+      if (!el.offsetWidth) { setTimeout(() => { if (el.offsetWidth) moveTo(current()); }, 30); return; }
       lens.style.opacity = 1;
       lens.style.width = `${el.offsetWidth}px`;
       lens.style.transform = `translateX(${el.offsetLeft}px)`;
@@ -139,9 +141,9 @@ export function Topbar({ nav, detail }) {
         <NavLink k="list" nav={nav}>{t("Daftarku")}</NavLink>
       </nav>
       <div className="topbar-actions">
-        <button className="lang-pill glass" type="button" data-act="lang" aria-label={t("Bahasa aplikasi")} onClick={() => openSheet({ type: "lang" })}>
+        <button className="lang-pill glass" type="button" data-act="lang" onClick={() => openSheet({ type: "lang" })}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5s1.1-5.9 3.5-8.5z" /></svg>
-          <span data-lang-code>{lang.short}</span>
+          <span className="visually-hidden">{t("Bahasa aplikasi")}: </span><span data-lang-code>{lang.short}</span>
         </button>
         <button className="icon-btn glass" type="button" aria-label={t("Cari drama")} data-search-btn onClick={() => { location.hash = "#/search"; }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
@@ -160,8 +162,8 @@ export function Dock({ nav }) {
   const lens = useRef(null);
   useLens(bar, lens, nav);
   return (
-    <div className="dock">
-      <nav className="dock-tabs liquid" aria-label={t("Navigasi bawah")} ref={bar}>
+    <nav className="dock" aria-label={t("Navigasi bawah")}>
+      <div className="dock-tabs liquid" ref={bar}>
         <span className="lens instant" aria-hidden="true" ref={lens} />
         <NavLink k="home" nav={nav}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z" /></svg>
@@ -175,11 +177,11 @@ export function Dock({ nav }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z" /></svg>
           <span>{t("Daftarku")}</span>
         </NavLink>
-      </nav>
+      </div>
       <NavLink k="search" nav={nav} className="dock-search liquid" aria-label={t("Cari")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
       </NavLink>
-    </div>
+    </nav>
   );
 }
 

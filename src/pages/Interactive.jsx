@@ -14,7 +14,7 @@ function Intro({ onStart }) {
       <div className="if-scene art" style={stillArt(STORY.scenes.s1.still)} />
       <div className="if-card liquid">
         <span className="if-kicker"><Icon.branch />{t("Film interaktif pertama di DramaChi")}</span>
-        <h1>{t(STORY.title)} <span lang="zh">{STORY.cn}</span></h1>
+        <h1>{t(STORY.title)} <span lang="zh-Hans">{STORY.cn}</span></h1>
         <p>{t("Kamu adalah Qin Yue, penerjemah di Shanghai. Satu panggilan tengah malam membuka lagi cerita yang kamu kira sudah selesai. Setiap pilihan membawa ke adegan berbeda.")}</p>
         <p className="if-meta">{t("Waktu memilih {s} detik. Kalau habis, cerita memilih untukmu.", { s: CHOICE_SECONDS })}</p>
         <button className="btn btn-gold" type="button" onClick={onStart}><Icon.play />{t("Mulai cerita")}</button>
@@ -102,7 +102,7 @@ export default function Interactive() {
           : <Scene key={run.key} node={run.node} step={run.path.length + 1} onChoose={choose} />}
       </div>
       <section className="section" data-slot="if-endings">
-        <div className="section-head"><h3>{t("Koleksi ending")}</h3><span className="section-note">{t("{n} dari 4 ending ditemukan", { n: endings.size })}</span></div>
+        <div className="section-head"><h2>{t("Koleksi ending")}</h2><span className="section-note">{t("{n} dari 4 ending ditemukan", { n: endings.size })}</span></div>
         <Stagger as="ul" className="if-endings" itemsKey={endings.size}>
           {Object.entries(STORY.endings).map(([k, e]) => {
             const got = endings.has(k);

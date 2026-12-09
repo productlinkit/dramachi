@@ -126,8 +126,9 @@ export function picks(limit = 10) {
     .slice(0, limit);
 }
 export function whyText(p, i) {
-  if (p.like && i % 2 === 0) return t("Karena kamu menonton {title}", { title: p.like.title });
-  if (p.why) return t("Kamu suka trope {x}", { x: tropeLabel(p.why) });
+  // Short on purpose: the card shows at most two lines.
+  if (p.like && i % 2 === 0) return t("Mirip {title}", { title: p.like.title });
+  if (p.why) return t("Kamu suka {x}", { x: tropeLabel(p.why) });
   return t("Rating tinggi minggu ini");
 }
 export function gemList() {

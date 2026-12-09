@@ -6,7 +6,7 @@ import { useStore } from "../store.js";
 import { LOCALE, t } from "../i18n.js";
 import { DRAMAS, VIP_MONTH, VIP_YEAR, rp } from "../data/catalog.js";
 import { pricing } from "../lib/logic.js";
-import { startVip, stopVip } from "../lib/actions.jsx";
+import { openSheet, setRenew } from "../lib/actions.jsx";
 import { reduce } from "../lib/motion.js";
 import { Icon } from "../components/Icon.jsx";
 
@@ -77,7 +77,7 @@ function Pass({ name, plan, vip, lang, stamped }) {
           <span className="pass-brand">DramaChi <b>VIP</b></span>
           <span className="pass-crown"><Icon.crown /></span>
         </div>
-        <div className="pass-mid" aria-hidden="true">会员</div>
+        <div className="pass-mid" aria-hidden="true" lang="zh-Hans">会员</div>
         <div className="pass-foot">
           <div><small>{t("Nama")}</small><b>{name}</b></div>
           <div key={plan + (vip ? "a" : "")} className="pass-swap"><small>{vip ? t("Status") : t("Paket")}</small><b>{vip ? t("Aktif") : t(plan === "year" ? "Tahunan" : "Bulanan")}</b></div>
@@ -127,17 +127,26 @@ function Calculator({ plan }) {
 }
 
 export default function Vip() {
-  const { vip, settings, user } = useStore();
+  const { vip, sub, settings, user, sheet } = useStore();
   const [plan, setPlan] = useState("year");
   const [stamped, setStamped] = useState(false);
+  // Stamp the pass once VIP starts, after the checkout sheet has closed so it can be seen.
+  const pending = useRef(false);
+  const wasVip = useRef(!!vip);
+  useEffect(() => {
+    if (vip && !wasVip.current) pending.current = true;
+    wasVip.current = !!vip;
+    if (pending.current && !sheet) {
+      pending.current = false;
+      setStamped(true);
+      const id = setTimeout(() => setStamped(false), 1400);
+      return () => clearTimeout(id);
+    }
+  }, [vip, sheet]);
   const price = useTween(plan === "year" ? VIP_YEAR : VIP_MONTH);
   const lang = settings.lang;
   const name = user?.name || t("Tamu");
-  const start = () => {
-    startVip(plan === "year");
-    setStamped(true);
-    setTimeout(() => setStamped(false), 1400);
-  };
+  const start = () => openSheet({ type: "checkout", product: { kind: "vip", plan }, step: "method" });
   const perks = useMemo(() => PERKS, []);
 
   return (
@@ -148,12 +157,20 @@ export default function Vip() {
       </header>
 
       <aside className="vip-checkout">
-        <Pass name={name} plan={plan} vip={vip} lang={lang} stamped={stamped} />
+        <Pass name={name} plan={sub?.plan || plan} vip={vip} lang={lang} stamped={stamped} />
         <div className="checkout liquid">
           {vip ? (
             <>
               <p className="checkout-active"><Icon.check />{t("VIP aktif sampai {date}.", { date: dateText(vip, lang) })}</p>
-              <button className="btn btn-line" type="button" onClick={stopVip}>{t("Berhenti VIP")}</button>
+              <dl className="checkout-sub-info">
+                {sub?.method && <div><dt>{t("Cara bayar")}</dt><dd>{sub.method}</dd></div>}
+                <div><dt>{t("Perpanjangan otomatis")}</dt><dd className={sub?.renew === false ? "off" : "on"}>
+                  {sub?.renew === false ? t("Mati, VIP berakhir {date}", { date: dateText(vip, lang) }) : t("Nyala, berikutnya {date}", { date: dateText(vip, lang) })}
+                </dd></div>
+              </dl>
+              {sub?.renew === false
+                ? <button className="btn btn-gold" type="button" onClick={() => setRenew(true)}>{t("Nyalakan lagi perpanjangan")}</button>
+                : <button className="btn btn-line" type="button" onClick={() => openSheet({ type: "vipStop" })}>{t("Berhenti VIP")}</button>}
             </>
           ) : (
             <>

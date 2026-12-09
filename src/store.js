@@ -18,7 +18,10 @@ function initialState() {
     user: read("dramachi:user", null),
     settings: { autoplay: true, notify: true, quality: "Otomatis", lang: "id", danmaku: true, hideSpoilers: true, ...read("dramachi:settings", {}) },
     vip: read("dramachi:vip", false), // false, or the time VIP ends
+    // Subscription details while VIP is on: plan, how it is paid, and whether it renews.
+    sub: read("dramachi:sub", null), // { plan: "month" | "year", method: string, renew: boolean }
     owned: new Set(read("dramachi:owned", ["cold-ceo"])),
+    coins: read("dramachi:coins", 0), // balance for single-episode unlocks
     unlocked: new Set(read("dramachi:unlocked", [])),
     playlists: read("dramachi:playlists", [
       { id: "pl-begadang", name: "Teman begadang", items: ["cold-ceo", "married-deadline", "queen-vows", "contract-ceo"] },
@@ -42,7 +45,7 @@ function initialState() {
     toast: null, // { node, key }
     player: null, // { id, n, t, recap, from }
   };
-  if (s.vip && s.vip < Date.now()) s.vip = false;
+  if (s.vip && s.vip < Date.now()) { s.vip = false; s.sub = null; }
   // First visit: seed taste from what is already being watched and saved.
   if (!Object.keys(s.taste).length) {
     const bump = (k, w) => { s.taste[k] = (s.taste[k] || 0) + w; };
@@ -61,7 +64,9 @@ function persist() {
     localStorage.setItem("dramachi:settings", JSON.stringify(state.settings));
     localStorage.setItem("dramachi:continue", JSON.stringify(state.continue));
     localStorage.setItem("dramachi:vip", JSON.stringify(state.vip));
+    localStorage.setItem("dramachi:sub", JSON.stringify(state.sub));
     localStorage.setItem("dramachi:owned", JSON.stringify([...state.owned]));
+    localStorage.setItem("dramachi:coins", JSON.stringify(state.coins));
     localStorage.setItem("dramachi:unlocked", JSON.stringify([...state.unlocked]));
     localStorage.setItem("dramachi:playlists", JSON.stringify(state.playlists));
     localStorage.setItem("dramachi:taste", JSON.stringify(state.taste));

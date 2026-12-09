@@ -51,7 +51,7 @@ function PlaylistsBlock() {
   const { playlists } = useStore();
   return (
     <section className="section">
-      <div className="section-head"><h3>{t("Playlist")}</h3><button className="link-btn" type="button" onClick={() => openSheet({ type: "newPlaylist" })}>{t("Buat playlist")}</button></div>
+      <div className="section-head"><h2>{t("Playlist")}</h2><button className="link-btn" type="button" onClick={() => openSheet({ type: "newPlaylist" })}>{t("Buat playlist")}</button></div>
       <Stagger as="ul" className="pl-grid" itemsKey={playlists.length}>
         {playlists.map((p) => (
           <li key={p.id}><a className="pl-card" href={`#/playlist/${p.id}`}><PlaylistCover p={p} /><b>{p.name}</b><small>{t("{n} drama", { n: p.items.length })}</small></a></li>
@@ -70,7 +70,7 @@ export function MyList() {
       <h1 className="page-title">{t("Daftarku")}</h1>
       <PlaylistsBlock />
       <section className="section">
-        <div className="section-head"><h3>{t("Disimpan")}</h3><span className="section-note">{t("{n} drama", { n: list.length })}</span></div>
+        <div className="section-head"><h2>{t("Disimpan")}</h2><span className="section-note">{t("{n} drama", { n: list.length })}</span></div>
         {list.length ? <Grid list={list} /> : (
           <div className="empty-state">
             <p>{t("Daftarmu masih kosong. Tekan ikon simpan di halaman drama untuk menaruhnya di sini.")}</p>

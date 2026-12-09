@@ -19,6 +19,8 @@ export const Icon = {
   list: S(<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01" />),
   globe: S(<><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5s1.1-5.9 3.5-8.5z" /></>),
   crown: S(<path d="M4 8.5l4 3.5 4-6 4 6 4-3.5-1.6 10H5.6z" />),
+  coin: S(<><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4.6" /><path d="M12 9.6v4.8" /></>),
+  swipe: S(<><path d="M12 19V5" /><path d="m7.5 9.5 4.5-4.5 4.5 4.5" /></>),
   close: S(<path d="M6 6l12 12M18 6L6 18" />),
   check: S(<path d="M5 12.5l4.5 4.5L19 7.5" />),
   recap: S(<><path d="M12 8v4.5l3 1.8" /><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4.5 4.5v4h4" /></>),

@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useStore } from "../store.js";
 import { t } from "../i18n.js";
-import { FREE_EPS, VIP_MONTH, rp, byId } from "../data/catalog.js";
+import { FREE_EPS, VIP_MONTH, rp, byId, epCoins } from "../data/catalog.js";
 import {
   art, episodeArt, episodeMinutes, genreLabel, isOngoing, aired, statusText, fmtTime, fmtViews,
   pricing, costToFinish, currentEp, latestContinue, syncText, sceneComments, access, resumeOf,
@@ -107,7 +107,7 @@ export function ChipGroup({ className = "", label, options, value, onChange }) {
       {options.map((o) => (
         <button key={o.value} className="chip" type="button" aria-pressed={value === o.value} data-value={o.value}
           onClick={(e) => { onChange(o.value); e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: reduce() ? "auto" : "smooth" }); }}>
-          {o.cn && <span aria-hidden="true">{o.cn}</span>}{o.label}
+          {o.cn && <span aria-hidden="true" lang="zh-Hans">{o.cn}</span>}{o.label}
         </button>
       ))}
     </div>
@@ -176,7 +176,7 @@ export function RailSection({ title, note, link, children, className = "rail-pos
   return (
     <section className={sectionClass}>
       <div className="section-head">
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         {note && <span className="section-note">{note}</span>}
         {link}
         <div className="rail-nav">
@@ -249,7 +249,7 @@ export function ContinueSection({ title }) {
               <span className="play glass" aria-hidden="true"><Icon.play /></span>
               <span className="progress"><i style={{ width: `${Math.round((sec / dur) * 100)}%` }} /></span>
             </div>
-            <h4>{d.title}</h4>
+            <h3>{d.title}</h3>
             <p>{t("Ep {n} dari {total}", { n: ep, total: d.eps })}{sec ? ` · ${t("berhenti di {time}", { time: fmtTime(sec) })}` : ""}</p>
           </a>
         );
@@ -295,7 +295,7 @@ export function PriceCard({ d }) {
   return (
     <div className="price-card">
       <div className="pc-head">
-        <h3>{t("Tamat dengan harga pasti")}</h3>
+        <h2>{t("Tamat dengan harga pasti")}</h2>
         <span className="save-badge">{t("Hemat {s}%", { s: p.save })}</span>
       </div>
       <EpBar d={d} />
@@ -303,7 +303,7 @@ export function PriceCard({ d }) {
         <div className="pc-opt">
           <span className="pc-label">{t("Beli per episode")}</span>
           <b className="pc-amount muted">{rp(p.total)}</b>
-          <small>{p.paidEps} × {rp(p.perEp)}</small>
+          <small>{t("{n} × {c} koin", { n: p.paidEps, c: epCoins(d) })}</small>
         </div>
         <div className="pc-opt best">
           <span className="pc-label">{t("Paket tamat")}</span>
@@ -351,7 +351,7 @@ export function CommentPreview({ d }) {
   const pick = [plain[1], spoil, plain[Math.floor(plain.length / 2)], plain[plain.length - 2]].filter(Boolean).slice(0, 4).sort((a, b) => a.t - b.t);
   return (
     <section className="section flush comments">
-      <div className="section-head flush"><h3>{t("Komentar per adegan")}</h3><span className="section-note">{t("Episode {n}", { n })}</span></div>
+      <div className="section-head flush"><h2>{t("Komentar per adegan")}</h2><span className="section-note">{t("Episode {n}", { n })}</span></div>
       <p className="cm-lead">{t("Penonton meninggalkan reaksi di detik tertentu. Ketuk waktunya untuk langsung ke adegan itu.")}</p>
       <Stagger as="ul" className="cm-list" itemsKey={`${d.id}${n}`}>{pick.map((c, i) => <CommentRow key={`${n}-${i}`} d={d} n={n} c={c} />)}</Stagger>
     </section>

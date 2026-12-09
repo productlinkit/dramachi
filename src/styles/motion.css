@@ -132,8 +132,8 @@ body:has(.splash:not(.done)) .hero-cn { animation-play-state: paused; }
 @media (min-width: 900px) {
   .rail-nav { display: flex; gap: 8px; margin-left: auto; align-self: center; }
   /* A note or link in the head sits on the right, just before the arrows */
-  .section-head > h3 + :not(.rail-nav) { margin-left: auto; }
-  .section-head > :not(h3) + .rail-nav { margin-left: 0; }
+  .section-head > h2 + :not(.rail-nav) { margin-left: auto; }
+  .section-head > :not(h2) + .rail-nav { margin-left: 0; }
   .rail-nav .icon-btn { width: 36px; height: 36px; }
   .rail-nav .icon-btn svg { width: 18px; height: 18px; }
   .rail-nav [data-dir="1"] svg { transform: scaleX(-1); }

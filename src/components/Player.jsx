@@ -7,7 +7,7 @@ import { QUALITIES, REACTIONS, VIP_QUALITIES, byId } from "../data/catalog.js";
 import {
   access, addComment, art, episodeArt, episodeMinutes, fmtTime, recapLines, resumeOf, scheduleText, sceneComments, syncText,
 } from "../lib/logic.js";
-import { closePlayerNow, learn, openSheet, saveProgress, setSetting, toast } from "../lib/actions.jsx";
+import { closePlayerNow, learn, openSheet, saveProgress, setSetting, toast, toggleSave } from "../lib/actions.jsx";
 import { EASE, reduce, visible } from "../lib/motion.js";
 import { Icon } from "./Icon.jsx";
 
@@ -15,6 +15,21 @@ const AD_SECONDS = 6;
 const AD_SKIP_AFTER = 3;
 const RECAP_SECONDS = 30;
 const LANES = 4;
+const SWIPE_MIN = 70;
+const HINT_KEY = "dramachi:swipeHint";
+// Phone held upright: the player becomes a full-height feed with an action rail and swipe between episodes.
+const VERTICAL_Q = "(max-width: 700px) and (orientation: portrait)";
+
+function useVertical() {
+  const [on, setOn] = useState(() => matchMedia(VERTICAL_Q).matches);
+  useEffect(() => {
+    const mq = matchMedia(VERTICAL_Q);
+    const f = () => setOn(mq.matches);
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, []);
+  return on;
+}
 
 export default function PlayerHost() {
   const { player } = useStore();
@@ -23,7 +38,9 @@ export default function PlayerHost() {
 
 function Player({ id, n: n0, t: t0, recap, from }) {
   const d = byId(id);
-  const { settings, vip, owned, unlocked } = useStore();
+  const { settings, vip, owned, unlocked, saved } = useStore();
+  const vertical = useVertical();
+  const [hint, setHint] = useState(() => !localStorage.getItem(HINT_KEY));
 
   // Mutable playback state read by the animation loop.
   const P = useRef(null);
@@ -191,7 +208,8 @@ function Player({ id, n: n0, t: t0, recap, from }) {
     paint();
     setNote(t("Video belum tersedia di prototipe ini. Semua kontrol sudah bisa dicoba."));
     if (!reduce()) {
-      video.current?.animate([{ opacity: 0, transform: `translateX(${dir * 48}px)` }, { opacity: 1, transform: "none" }], { duration: 480, easing: EASE });
+      const from = p.vertical ? `translateY(${dir * 18}%)` : `translateX(${dir * 48}px)`;
+      video.current?.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], { duration: 480, easing: EASE });
       epLabel.current?.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: EASE });
     }
     setPlaying(true);
@@ -395,7 +413,39 @@ function Player({ id, n: n0, t: t0, recap, from }) {
     if (p.t >= p.dur) ended();
     wake();
   }
+  p.vertical = vertical;
+  // Vertical swipe on the picture: up for the next episode, down for the previous one.
+  const swipe = useRef(null);
+  const dismissHint = () => { if (hint) { setHint(false); localStorage.setItem(HINT_KEY, "1"); } };
+  const swipeHandlers = vertical ? {
+    onPointerDown: (e) => { if (e.target.closest(".pl-shade")) swipe.current = { x: e.clientX, y: e.clientY }; },
+    onPointerUp: (e) => {
+      const s = swipe.current;
+      swipe.current = null;
+      if (!s || p.phase) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.abs(dy) < SWIPE_MIN || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+      p.swiped = true; // the click that follows this pointerup must not toggle play
+      dismissHint();
+      goEpisode(p.n + (dy < 0 ? 1 : -1));
+    },
+    onPointerCancel: () => { swipe.current = null; },
+  } : {};
+  useEffect(() => {
+    if (!vertical || !hint) return;
+    const id = setTimeout(dismissHint, 6000);
+    return () => clearTimeout(id);
+  }, [vertical, hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isSaved = saved.has(d.id);
+  function saveFromPlayer(e) {
+    const on = toggleSave(d);
+    if (!reduce()) e.currentTarget.animate([{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 320 });
+    setNote(on ? t("{title} disimpan ke Daftarku", { title: d.title }) : t("{title} dihapus dari Daftarku", { title: d.title }));
+    wake();
+  }
+
   function frameClick(e) {
+    if (p.swiped) { p.swiped = false; return; }
     if (qOpen && !e.target.closest(".pl-q-wrap")) setQOpen(false);
     if (e.target.closest(".pl-shade")) {
       if (compose) { toggleCompose(false); return; }
@@ -416,23 +466,53 @@ function Player({ id, n: n0, t: t0, recap, from }) {
   };
   const skipWait = adLeft - (AD_SECONDS - AD_SKIP_AFTER);
   const PlayPause = playing ? Icon.pPause : Icon.pPlay;
+  // Screen-reader announcements for the countdowns. Each message is fixed while its countdown runs,
+  // so it is read once when something changes, not every second.
+  const live = phase === "ad" ? (skipWait > 0 ? t("Iklan diputar. Bisa dilewati dalam {s} detik.", { s: AD_SKIP_AFTER }) : t("Iklan bisa dilewati sekarang."))
+    : phase === "recap" ? t("Ringkasan 30 detik sebelum episode {n}.", { n })
+    : upnext?.kind === "next" ? t("Episode {n} diputar otomatis dalam 5 detik.", { n: upnext.k })
+    : upnext?.kind === "gate" ? gateText.msg
+    : "";
 
   return (
-    <div className={`player${playing ? "" : " paused"}${phase ? " pre" : ""}${idle ? " idle" : ""}`} role="dialog" aria-modal="true"
+    <div className={`player${playing ? "" : " paused"}${phase ? " pre" : ""}${idle ? " idle" : ""}${vertical ? " vertical" : ""}`} role="dialog" aria-modal="true"
       aria-label={t("Pemutar {title}", { title: d.title })} ref={el} onPointerMove={wake}>
       <div className="pl-bg art" style={art(d)} aria-hidden="true" />
-      <div className="pl-frame" ref={frame} onClick={frameClick}>
+      <div className="pl-frame" ref={frame} onClick={frameClick} {...swipeHandlers}>
         <div className="pl-video art" aria-hidden="true" ref={video} style={episodeArt(d, n)} />
         <div className="pl-shade" aria-hidden="true" />
         <div className="pl-danmaku" aria-hidden="true" ref={dm} />
         {flash && <span key={flash.key} className="pl-flash" onAnimationEnd={() => setFlash(null)}>{flash.on ? <Icon.pPlay /> : <Icon.pPause />}</span>}
-        <header className="pl-top">
+        <div className="pl-top">
           <button className="icon-btn glass" type="button" data-pl="close" aria-label={t("Tutup pemutar")} onClick={() => close()}><Icon.close /></button>
           <div className="pl-title"><b>{d.title}</b><span ref={epLabel}>{t("Episode {n} dari {total}", { n, total: d.eps })}</span></div>
           <span className="pl-tag">{t("Pratinjau")}</span>
-        </header>
+        </div>
         <button className="pl-big liquid" type="button" data-pl="toggle" aria-label={playing ? t("Jeda") : t("Putar")} onClick={() => setPlaying(!playing, true)}><Icon.pPlay /></button>
         <p className="pl-note">{note}</p>
+        <p className="visually-hidden" aria-live="polite" aria-atomic="true">{live}</p>
+
+        {vertical && (
+          <div className="pl-rail" role="group" aria-label={t("Aksi")}>
+            <button type="button" data-pl="save" aria-pressed={isSaved} onClick={saveFromPlayer}>
+              <span><Icon.save /></span><small>{isSaved ? t("Tersimpan") : t("Simpan")}</small>
+            </button>
+            <button type="button" data-pl="compose" aria-expanded={compose} onClick={() => toggleCompose()}>
+              <span><Icon.chat /></span><small>{t("Komentar")}</small>
+            </button>
+            <button type="button" data-pl="danmaku" aria-pressed={!!settings.danmaku} onClick={toggleDanmaku}>
+              <span><Icon.danmaku /></span><small>{settings.danmaku ? t("Layar on") : t("Layar off")}</small>
+            </button>
+            <button type="button" data-pl="next" disabled={n >= d.eps} onClick={() => goEpisode(n + 1)}>
+              <span><Icon.next /></span><small>{t("Ep {n}", { n: Math.min(n + 1, d.eps) })}</small>
+            </button>
+          </div>
+        )}
+        {vertical && hint && !phase && (
+          <button className="pl-swipe-hint liquid" type="button" onClick={dismissHint}>
+            <Icon.swipe /><span>{t("Geser ke atas untuk episode berikutnya")}</span>
+          </button>
+        )}
 
         {upnext && (
           <div className="pl-upnext liquid">
@@ -507,11 +587,13 @@ function Player({ id, n: n0, t: t0, recap, from }) {
               <button type="button" aria-label={t("Mundur 10 detik")} onClick={() => seekBy(-10)}><Icon.back10 /></button>
               <button type="button" data-pl="toggle" aria-label={playing ? t("Jeda") : t("Putar")} onClick={() => setPlaying(!playing, true)}><PlayPause /></button>
               <button type="button" aria-label={t("Maju 10 detik")} onClick={() => seekBy(10)}><Icon.fwd10 /></button>
-              <button type="button" data-pl="next" aria-label={t("Episode berikutnya")} disabled={n >= d.eps} onClick={() => goEpisode(n + 1)}><Icon.next /></button>
+              {!vertical && <button type="button" data-pl="next" aria-label={t("Episode berikutnya")} disabled={n >= d.eps} onClick={() => goEpisode(n + 1)}><Icon.next /></button>}
             </div>
             <div className="pl-extra">
-              <button type="button" data-pl="compose" aria-label={t("Tulis komentar di detik ini")} aria-expanded={compose} onClick={() => toggleCompose()}><Icon.chat /></button>
-              <button type="button" data-pl="danmaku" aria-label={t("Komentar di layar")} aria-pressed={!!settings.danmaku} onClick={toggleDanmaku}><Icon.danmaku /></button>
+              {!vertical && <>
+                <button type="button" data-pl="compose" aria-label={t("Tulis komentar di detik ini")} aria-expanded={compose} onClick={() => toggleCompose()}><Icon.chat /></button>
+                <button type="button" data-pl="danmaku" aria-label={t("Komentar di layar")} aria-pressed={!!settings.danmaku} onClick={toggleDanmaku}><Icon.danmaku /></button>
+              </>}
               <div className="pl-q-wrap">
                 <button className="pl-q" type="button" data-pl="quality" aria-haspopup="true" aria-expanded={qOpen} onClick={() => toggleQuality(!qOpen)}>{t(settings.quality)}</button>
                 <ul className="pl-qmenu liquid" hidden={!qOpen}>

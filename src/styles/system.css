@@ -1,0 +1,109 @@
+/* ==========================================================================
+   System rules, loaded last. Two parts:
+   1. Poster cards share one height in every rail.
+   2. Buttons: one set of sizes and variants for the whole app.
+   ========================================================================== */
+
+/* ---------- 1. Poster cards ----------
+   Title: up to 2 lines, always 2 lines tall. Meta line: 1 line.
+   Recommendation reason (Untukmu): up to 2 lines, always 2 lines tall.
+   So cards in a rail line up whatever the title or reason length. */
+.poster-card, .rank-card { display: flex; flex-direction: column; }
+.poster-card .card-title, .rank-card .card-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  min-height: calc(2 * 1.3em);
+}
+.poster-card .card-sub, .rank-card .card-sub {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4;
+}
+.card-sub:has(.why) { white-space: normal; }
+.card-sub .why {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  min-height: calc(2 * 1.4em); line-height: 1.4;
+}
+
+/* ---------- 2. Buttons ----------
+   Sizes (all at least 44px, the touch-target minimum):
+     .btn-lg  52px  the single main action of a page, sheet or step
+     .btn     48px  default
+     .btn-sm  44px  compact: banners, player overlays, inline rows
+   Variants:
+     .btn-gold    primary. At most one per view.
+     .btn-line    secondary, next to a primary.
+     .btn-glass   icon-only over imagery (square 48px).
+     .btn-danger  destructive; always paired with a safe primary that has focus first.
+     .link-btn    tertiary text action.
+   Shape: radius 16px on every text button; icon buttons are circles. */
+:root { --btn-lg: 52px; --btn-md: 48px; --btn-sm: 44px; --btn-radius: 16px; }
+.btn { min-height: var(--btn-md); border-radius: var(--btn-radius); font-size: 15px; }
+.btn-lg { min-height: var(--btn-lg); font-size: 16px; padding: 0 24px; }
+.btn-sm, .vip-banner .btn, .pl-ad-foot .btn, .pl-upnext .btn, .pl-compose .btn {
+  min-height: var(--btn-sm); height: auto; font-size: 14px; padding: 0 16px;
+}
+.btn-line { background: transparent; border: 1px solid var(--glass-line); color: var(--paper); }
+.btn-line:hover { border-color: rgba(237, 230, 214, .35); }
+.btn-danger { color: #F0A096; }
+.btn-danger:hover { border-color: rgba(240, 160, 150, .5); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: default; }
+.btn-glass { min-width: var(--btn-md); width: var(--btn-md); padding: 0; }
+.link-btn { min-height: var(--btn-sm); display: inline-flex; align-items: center; }
+.btn:focus-visible, .link-btn:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+/* Main actions that fill their container */
+.sheet-foot > .btn:only-of-type, .offer-confirm, .checkout .btn, .vco .sheet-foot.single .btn, .auth-card .btn { width: 100%; }
+.offer-confirm, .pc-cta, .checkout-cta { min-height: var(--btn-lg); }
+
+/* ---------- Vertical player (phone held upright) ---------- */
+/* One screen per episode, like a feed: the picture fills the phone, actions sit in a thumb rail on the right,
+   and a vertical swipe moves between episodes. Bottom controls keep only the scrubber and the three play buttons. */
+.player.vertical .pl-frame { width: 100vw; height: 100dvh; max-height: none; aspect-ratio: auto; border-radius: 0; }
+.player.vertical .pl-shade {
+  touch-action: none;
+  background: linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 50%, rgba(0,0,0,.8));
+}
+.player.vertical .pl-title b { font-size: 16px; }
+.player.vertical .pl-controls {
+  left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  padding: 10px 14px 8px;
+}
+.player.vertical .pl-row { flex-wrap: nowrap; gap: 8px; }
+.player.vertical .pl-btns { order: 0; width: auto; justify-content: center; }
+.player.vertical .pl-extra { margin-left: 0; }
+.player.vertical .pl-time { font-size: 12px; min-width: 0; }
+
+.pl-rail {
+  position: absolute; z-index: 2; right: 10px; bottom: calc(132px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 14px;
+  transition: opacity .35s var(--ease), translate .45s var(--ease);
+}
+.pl-rail button { display: grid; justify-items: center; gap: 4px; width: 56px; color: var(--paper); }
+.pl-rail button > span {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(8, 14, 15, .42); border: 1px solid var(--glass-line);
+  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  transition: transform .3s var(--spring), background-color .2s, color .2s;
+}
+.pl-rail button:active > span { transform: scale(.88); }
+.pl-rail svg { width: 22px; height: 22px; }
+.pl-rail small { font-size: 11px; line-height: 1.2; color: var(--paper); text-shadow: 0 1px 4px rgba(0, 0, 0, .7); white-space: nowrap; }
+.pl-rail [aria-pressed="true"] > span, .pl-rail [aria-expanded="true"] > span { color: var(--gold); border-color: rgba(216, 178, 106, .45); }
+.pl-rail [data-pl="save"][aria-pressed="true"] svg { fill: currentColor; }
+.pl-rail [data-pl="danmaku"][aria-pressed="false"] svg { opacity: .45; }
+.pl-rail button:disabled { opacity: .35; }
+.pl-rail button:focus-visible { outline: none; }
+.pl-rail button:focus-visible > span { outline: 2px solid var(--jade); outline-offset: 3px; }
+.player.idle .pl-rail { opacity: 0; translate: 12px 0; pointer-events: none; }
+.player.pre .pl-rail { opacity: 0; pointer-events: none; }
+/* Keep overlays clear of the rail */
+.player.vertical .pl-upnext { left: 12px; right: 76px; bottom: calc(124px + env(safe-area-inset-bottom)); }
+.player.vertical .pl-compose { left: 12px; right: 76px; }
+.player.vertical .pl-note { padding-right: 64px; }
+
+.pl-swipe-hint {
+  position: absolute; z-index: 2; left: 50%; top: 38%; translate: -50% 0;
+  display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px;
+  font-size: 14px; color: var(--paper); white-space: nowrap;
+  animation: rise-in .5s var(--spring) both;
+}
+.pl-swipe-hint svg { width: 20px; height: 20px; color: var(--gold); animation: swipe-nudge 1.4s var(--ease) infinite; }
+@keyframes swipe-nudge { 0%, 100% { transform: translateY(4px); opacity: .6; } 50% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pl-swipe-hint svg { animation: none; } }

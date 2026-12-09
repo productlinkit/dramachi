@@ -389,6 +389,16 @@ export const VIP_MONTH = 49000;
 export const VIP_YEAR = 399000;
 export const epPrice = (d) => (d.short ? 1500 : 3000);
 export const rp = (n) => `Rp ${n.toLocaleString("id-ID")}`;
+// Coins unlock single episodes. 1 coin = Rp 100, so a Rp 3.000 episode costs 30 coins.
+export const COIN_RP = 100;
+export const epCoins = (d) => epPrice(d) / COIN_RP;
+export const COIN_PACKS = [
+  { id: "c100", coins: 100, bonus: 0, price: 10000 },
+  { id: "c300", coins: 300, bonus: 30, price: 29000 },
+  { id: "c600", coins: 600, bonus: 90, price: 55000, best: true },
+  { id: "c1500", coins: 1500, bonus: 300, price: 129000 },
+];
+export const packById = (id) => COIN_PACKS.find((p) => p.id === id);
 export const VIP_QUALITIES = ["1080p", "4K"];
 export const QUALITIES = ["Otomatis", "480p", "720p", "1080p", "4K"];
 
