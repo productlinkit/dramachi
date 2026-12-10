@@ -426,6 +426,20 @@ export const RECAP = [
   "Episode ditutup dengan satu pesan yang belum sempat dibaca.",
 ];
 
+// The last beat of an episode, shown on the card that leads into the next one. {a}, {b} = the two leads.
+export const CLIFF = [
+  "{b} baru saja mendengar semuanya dari balik pintu.",
+  "Satu nama di surat itu membuat {a} pucat.",
+  "{a} sudah membuka mulut untuk menjawab, lalu lampu padam.",
+  "Seseorang mengirim foto {a} dan {b} ke orang yang paling tidak boleh melihatnya.",
+  "{b} memanggil {a} dengan nama yang hanya diketahui keluarganya.",
+  "Pintu terbuka, dan yang berdiri di sana bukan {b}.",
+  "{a} menemukan cincin itu di tempat yang tidak masuk akal.",
+  "Hasil tesnya keluar. {b} meremas kertas itu sebelum ada yang sempat membaca.",
+  "{a} bilang iya. Wajah {b} bilang sebaliknya.",
+  "Telepon berdering. Di layar tertulis nama yang seharusnya sudah tiada.",
+];
+
 export const STORY = {
   title: "Satu Malam di Bund",
   cn: "外滩一夜",

@@ -2,11 +2,11 @@
 import { useEffect, useRef } from "react";
 import { setState, useStore } from "../store.js";
 import { t } from "../i18n.js";
-import { DRAMAS, GENRES, byId } from "../data/catalog.js";
-import { art, filtered, statusText } from "../lib/logic.js";
+import { DRAMAS, GENRES, TRENDING, byId } from "../data/catalog.js";
+import { art, filtered, fmtViews, statusText, tropeLabel, views } from "../lib/logic.js";
 import { deletePlaylist, openSheet, removeFromPlaylist } from "../lib/actions.jsx";
 import { Icon } from "../components/Icon.jsx";
-import { BackLink, ChipGroup, Grid, PlaylistCover, Stagger } from "../components/common.jsx";
+import { BackLink, ChipGroup, Grid, PlaylistCover, PosterCard, RailSection, Stagger } from "../components/common.jsx";
 import { TropeChips } from "./Home.jsx";
 
 export function Explore() {
@@ -38,11 +38,29 @@ export function Explore() {
   );
 }
 
+// Terms people actually type: four tropes plus the leads of this week's top two.
+const POPULAR_TROPES = ["ceo-dingin", "nikah-kontrak", "balas-dendam", "intrik-istana"];
+const popularTerms = () => [
+  ...POPULAR_TROPES.map(tropeLabel),
+  ...TRENDING.slice(0, 2).map(([id]) => byId(id).cast[0][1]),
+];
+
+function TrendingRail({ title, note }) {
+  return (
+    <RailSection title={<><Icon.fire />{title}</>} note={note} className="rail-rank" itemsKey="search-trending">
+      {TRENDING.slice(0, 10).map(([id, move], i) => <PosterCard key={id} d={byId(id)} rank={i + 1} move={move} sub={fmtViews(views(byId(id)))} />)}
+    </RailSection>
+  );
+}
+
 export function Search() {
   const { query } = useStore();
-  const clear = () => { setState({ query: "" }); input.current?.focus(); };
   const input = useRef(null);
+  const clear = () => { setState({ query: "" }); input.current?.focus(); };
+  const pick = (term) => { setState({ query: term }); input.current?.focus(); };
   useEffect(() => { input.current?.focus(); }, []);
+  const q = query.trim();
+  const list = q ? filtered({ byGenre: false }) : [];
   return (
     <div className="page">
       <h1 className="page-title">{t("Cari")}</h1>
@@ -52,8 +70,30 @@ export function Search() {
         <input ref={input} type="search" value={query} onChange={(e) => setState({ query: e.target.value })}
           placeholder={t("Judul, pemain, trope, atau 北京")} autoComplete="off" />
       </label>
-      <div data-slot="grid"><Grid list={filtered({ byGenre: false })} empty={t("Tidak ada drama yang cocok. Coba judul lain atau nama pemain.")}
-        action={<button className="btn btn-line" type="button" onClick={clear}>{t("Hapus pencarian")}</button>} /></div>
+      <p className="visually-hidden" aria-live="polite">{q ? t("{n} drama", { n: list.length }) : ""}</p>
+      {!q && (
+        <>
+          <section className="section search-popular" aria-labelledby="popular-h">
+            <h2 id="popular-h" className="filter-label">{t("Sering dicari")}</h2>
+            <ul className="term-chips">
+              {popularTerms().map((term) => (
+                <li key={term}><button className="chip" type="button" onClick={() => pick(term)}><Icon.search />{term}</button></li>
+              ))}
+            </ul>
+          </section>
+          <TrendingRail title={t("Trending minggu ini")} />
+        </>
+      )}
+      {q && list.length > 0 && <div data-slot="grid"><Grid list={list} /></div>}
+      {q && !list.length && (
+        <>
+          <div className="empty-state search-empty">
+            <p className="empty">{t("Tidak ada yang cocok dengan “{q}”. Coba judul lain, nama pemain, atau pilih dari yang sedang trending.", { q })}</p>
+            <button className="btn btn-line" type="button" onClick={clear}>{t("Hapus pencarian")}</button>
+          </div>
+          <TrendingRail title={t("Trending minggu ini")} />
+        </>
+      )}
     </div>
   );
 }

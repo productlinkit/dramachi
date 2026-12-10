@@ -2,7 +2,7 @@
 // Everything reads the current store, so call these during render.
 import {
   DRAMAS, GENRES, TROPES, ONGOING, DAYS, TRENDING, GEMS, FREE_EPS, epPrice,
-  CPOOL, SPOOL, REACTIONS, RECAP, byId,
+  CLIFF, CPOOL, SPOOL, REACTIONS, RECAP, byId,
 } from "../data/catalog.js";
 import { getState, read } from "../store.js";
 import { t } from "../i18n.js";
@@ -199,6 +199,11 @@ export function sceneComments(d, n) {
 
 /* ---------- 30-second recap ---------- */
 
+// How episode n ends: one line, the same every time for the same episode.
+export function cliffLine(d, n) {
+  const rnd = seeded(d, n * 17 + 3);
+  return fill(t(CLIFF[Math.floor(rnd() * CLIFF.length)]), { a: d.cast[0][1], b: d.cast[1]?.[1] || t("seseorang") });
+}
 export function recapLines(d, ep) {
   const rnd = seeded(d, ep * 31);
   const names = { a: d.cast[0][1], b: d.cast[1]?.[1] || t("seseorang") };

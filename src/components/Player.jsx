@@ -3,9 +3,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DAY, getState, useStore } from "../store.js";
 import { t } from "../i18n.js";
-import { QUALITIES, REACTIONS, VIP_QUALITIES, byId } from "../data/catalog.js";
+import { QUALITIES, REACTIONS, VIP_QUALITIES, byId, epCoins } from "../data/catalog.js";
 import {
-  access, addComment, art, episodeArt, episodeSeconds, fmtTime, recapLines, resumeOf, scheduleText, sceneComments, syncText,
+  access, addComment, art, cliffLine, durationText, episodeArt, episodeSeconds, fmtTime, recapLines, resumeOf, scheduleText, sceneComments, syncText,
 } from "../lib/logic.js";
 import { closePlayerNow, learn, openSheet, saveProgress, setSetting, toast, toggleSave } from "../lib/actions.jsx";
 import { EASE, reduce, visible } from "../lib/motion.js";
@@ -21,6 +21,10 @@ const AD_SKIP_AFTER = 3;
 const RECAP_SECONDS = 30;
 const LANES = 4;
 const SWIPE_MIN = 70;
+// Mouse wheel / trackpad over the picture: one episode per deliberate scroll, not per wheel tick.
+const WHEEL_MIN = 60;
+const WHEEL_GAP = 900;
+const COUNTDOWN = 5;
 const HINT_KEY = "dramachi:swipeHint";
 // Phone held upright: the player becomes a full-height feed with an action rail and swipe between episodes.
 const VERTICAL_Q = "(max-width: 700px) and (orientation: portrait)";
@@ -194,9 +198,10 @@ function Player({ id, n: n0, t: t0, recap, from }) {
   function ended() {
     setPlaying(false);
     if (p.n >= d.eps) { setNote(t("Ini episode terakhir.")); return; }
-    const gate = access(d, p.n + 1);
-    if (gate !== "open") setUpnext({ kind: "gate", k: p.n + 1, gate });
-    else if (getState().settings.autoplay) setUpnext({ kind: "next", k: p.n + 1, left: 5 });
+    const k = p.n + 1;
+    const gate = access(d, k);
+    if (gate !== "open") setUpnext({ kind: "gate", k, gate, ended: true });
+    else setUpnext({ kind: "next", k, left: getState().settings.autoplay ? COUNTDOWN : null, ended: true });
   }
   function goEpisode(k) {
     if (k < 1 || k > d.eps) return;
@@ -246,11 +251,13 @@ function Player({ id, n: n0, t: t0, recap, from }) {
 
   /* ---------- Up next countdown ---------- */
   useEffect(() => {
-    if (!upnext || upnext.kind !== "next") return;
+    if (!upnext || upnext.kind !== "next" || upnext.left == null) return;
     if (upnext.left <= 0) { fns.current.goEpisode(upnext.k); return; }
     const id = setTimeout(() => setUpnext((u) => (u && u.kind === "next" ? { ...u, left: u.left - 1 } : u)), 1000);
     return () => clearTimeout(id);
   }, [upnext]);
+  const cliffGo = useRef(null);
+  useEffect(() => { if (upnext) cliffGo.current?.focus({ preventScroll: true }); }, [upnext?.k, upnext?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   // A purchase made from inside the player continues where the viewer was headed.
   useEffect(() => {
     if (upnext && upnext.kind === "gate" && access(d, upnext.k) === "open") fns.current.goEpisode(upnext.k);
@@ -339,6 +346,8 @@ function Player({ id, n: n0, t: t0, recap, from }) {
       if ((e.key === " " && !onButton) || e.key === "k") { e.preventDefault(); fns.current.setPlaying(!p.playing, true); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-10); }
       else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(10); }
+      else if (e.key === "ArrowDown" && !p.phase && !p.qOpen) { e.preventDefault(); dismissHint(); fns.current.goEpisode(p.n + 1); }
+      else if (e.key === "ArrowUp" && !p.phase && !p.qOpen) { e.preventDefault(); dismissHint(); fns.current.goEpisode(p.n - 1); }
       else if (e.key === "n" || e.key === "N") fns.current.goEpisode(p.n + 1);
       else if (e.key === "c" || e.key === "C") { e.preventDefault(); toggleCompose(); }
       else wake();
@@ -422,25 +431,58 @@ function Player({ id, n: n0, t: t0, recap, from }) {
   // Vertical swipe on the picture: up for the next episode, down for the previous one.
   const swipe = useRef(null);
   const dismissHint = () => { if (hint) { setHint(false); localStorage.setItem(HINT_KEY, "1"); } };
+  const settle = () => {
+    const v = video.current;
+    if (!v || !v.style.transform) return;
+    const from = v.style.transform;
+    v.style.transform = "";
+    if (!reduce()) v.animate([{ transform: from }, { transform: "none" }], { duration: 260, easing: EASE });
+  };
   const swipeHandlers = vertical ? {
     onPointerDown: (e) => { if (e.target.closest(".pl-shade")) swipe.current = { x: e.clientX, y: e.clientY }; },
+    onPointerMove: (e) => {
+      const s = swipe.current;
+      if (!s || p.phase || reduce() || !video.current) return;
+      const dy = e.clientY - s.y;
+      const edge = (dy < 0 && p.n >= d.eps) || (dy > 0 && p.n <= 1);
+      video.current.style.transform = `translateY(${dy * (edge ? 0.12 : 0.35)}px)`;
+    },
     onPointerUp: (e) => {
       const s = swipe.current;
       swipe.current = null;
-      if (!s || p.phase) return;
+      if (!s || p.phase) { settle(); return; }
       const dx = e.clientX - s.x, dy = e.clientY - s.y;
-      if (Math.abs(dy) < SWIPE_MIN || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+      if (Math.abs(dy) < SWIPE_MIN || Math.abs(dy) < Math.abs(dx) * 1.5) { settle(); return; }
       p.swiped = true; // the click that follows this pointerup must not toggle play
       dismissHint();
-      goEpisode(p.n + (dy < 0 ? 1 : -1));
+      const k = p.n + (dy < 0 ? 1 : -1);
+      if (k < 1 || k > d.eps) { settle(); return; }
+      if (video.current) video.current.style.transform = "";
+      goEpisode(k);
     },
-    onPointerCancel: () => { swipe.current = null; },
+    onPointerCancel: () => { swipe.current = null; settle(); },
   } : {};
+  // Wheel or trackpad: the desktop version of the swipe.
+  const wheel = useRef({ acc: 0, at: 0, reset: 0 });
+  function onWheel(e) {
+    if (p.phase || p.compose || p.qOpen || e.target.closest(".pl-qmenu, .pl-compose")) return;
+    const w = wheel.current;
+    clearTimeout(w.reset);
+    w.reset = setTimeout(() => { w.acc = 0; }, 220);
+    w.acc += e.deltaY;
+    if (Math.abs(w.acc) < WHEEL_MIN || performance.now() - w.at < WHEEL_GAP) return;
+    const k = p.n + (w.acc > 0 ? 1 : -1);
+    w.acc = 0;
+    w.at = performance.now();
+    if (k < 1 || k > d.eps) return;
+    dismissHint();
+    goEpisode(k);
+  }
   useEffect(() => {
-    if (!vertical || !hint) return;
+    if (!hint) return;
     const id = setTimeout(dismissHint, 6000);
     return () => clearTimeout(id);
-  }, [vertical, hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
   const isSaved = saved.has(d.id);
   function saveFromPlayer(e) {
     const on = toggleSave(d);
@@ -475,15 +517,15 @@ function Player({ id, n: n0, t: t0, recap, from }) {
   // so it is read once when something changes, not every second.
   const live = phase === "ad" ? (skipWait > 0 ? t("Iklan diputar. Bisa dilewati dalam {s} detik.", { s: AD_SKIP_AFTER }) : t("Iklan bisa dilewati sekarang."))
     : phase === "recap" ? t("Ringkasan 30 detik sebelum episode {n}.", { n })
-    : upnext?.kind === "next" ? t("Episode {n} diputar otomatis dalam 5 detik.", { n: upnext.k })
+    : upnext?.kind === "next" ? (upnext.left != null ? t("Episode {n} diputar otomatis dalam 5 detik.", { n: upnext.k }) : t("Episode {n} siap ditonton.", { n: upnext.k }))
     : upnext?.kind === "gate" ? gateText.msg
     : "";
 
   return (
-    <div className={`player${playing ? "" : " paused"}${phase ? " pre" : ""}${idle ? " idle" : ""}${vertical ? " vertical" : ""}`} role="dialog" aria-modal="true"
+    <div className={`player${playing ? "" : " paused"}${phase ? " pre" : ""}${idle ? " idle" : ""}${vertical ? " vertical" : ""}${upnext ? " has-cliff" : ""}`} role="dialog" aria-modal="true"
       aria-label={t("Pemutar {title}", { title: d.title })} ref={el} onPointerMove={wake}>
       <div className="pl-bg art" style={art(d)} aria-hidden="true" />
-      <div className="pl-frame" ref={frame} onClick={frameClick} {...swipeHandlers}>
+      <div className="pl-frame" ref={frame} onClick={frameClick} onWheel={onWheel} {...swipeHandlers}>
         <div className="pl-video art" aria-hidden="true" ref={video} style={episodeArt(d, n)} />
         <div className="pl-shade" aria-hidden="true" />
         <div className="pl-danmaku" aria-hidden="true" ref={dm} />
@@ -513,30 +555,63 @@ function Player({ id, n: n0, t: t0, recap, from }) {
             </button>
           </div>
         )}
-        {vertical && hint && !phase && (
+        {!vertical && (
+          <div className="pl-step" role="group" aria-label={t("Pindah episode")}>
+            <button type="button" data-pl="prev-ep" aria-label={t("Episode sebelumnya")} disabled={n <= 1} onClick={() => { dismissHint(); goEpisode(n - 1); }}><Icon.epUp /></button>
+            <span aria-hidden="true"><b>{n}</b><small>/{d.eps}</small></span>
+            <button type="button" data-pl="next-ep" aria-label={t("Episode berikutnya")} disabled={n >= d.eps} onClick={() => { dismissHint(); goEpisode(n + 1); }}><Icon.epDown /></button>
+          </div>
+        )}
+        {hint && !phase && !upnext && (
           <button className="pl-swipe-hint liquid" type="button" onClick={dismissHint}>
-            <Icon.swipe /><span>{t("Geser ke atas untuk episode berikutnya")}</span>
+            <Icon.swipe /><span>{vertical ? t("Geser ke atas untuk episode berikutnya") : t("Scroll atau tekan ↓ untuk episode berikutnya")}</span>
           </button>
         )}
 
         {upnext && (
-          <div className="pl-upnext liquid">
-            <div className="pl-up-art art" style={episodeArt(d, upnext.k)}>{upnext.kind === "gate" ? <span className="pl-lock"><Icon.lock /></span> : <i />}</div>
-            {upnext.kind === "next" ? (
-              <>
-                <div className="pl-up-text"><span>{t("Berikutnya")}</span><b>{t("Episode {n}", { n: upnext.k })}</b><small>{t("Diputar dalam {s} detik", { s: upnext.left })}</small></div>
-                <button className="btn btn-gold" type="button" onClick={() => goEpisode(upnext.k)}>{t("Putar sekarang")}</button>
-                <button className="btn btn-line" type="button" onClick={() => { hideUpNext(); setNote(t("Putar otomatis dibatalkan.")); }}>{t("Batal")}</button>
-              </>
-            ) : (
-              <>
-                <div className="pl-up-text"><span>{t("Berikutnya")}</span><b>{gateText.msg}</b><small>{gateText.sub}</small></div>
-                {upnext.gate === "locked" && <button className="btn btn-gold" type="button" onClick={() => openSheet({ type: "price", id: d.id, n: upnext.k })}>{t("Lihat harga")}</button>}
-                {upnext.gate === "early" && <a className="btn btn-gold" href="#/vip" onClick={leaveToVip}>{t("Lihat VIP")}</a>}
-                <button className="btn btn-line" type="button" onClick={() => { hideUpNext(); setNote(t("Putar otomatis dibatalkan.")); }}>{t("Tutup")}</button>
-              </>
-            )}
-          </div>
+          <>
+            <div className="pl-cliff-scrim" aria-hidden="true" />
+            <section className="pl-cliff" aria-labelledby="pl-cliff-next">
+              {upnext.ended && (
+                <div className="pl-cliff-hook">
+                  <span>{t("Ep {n} berakhir di sini", { n: upnext.k - 1 })}</span>
+                  <blockquote>{cliffLine(d, upnext.k - 1)}</blockquote>
+                </div>
+              )}
+              <div className="pl-cliff-next">
+                <div className="pl-cliff-art art" style={episodeArt(d, upnext.k)}>
+                  {upnext.kind === "gate" ? <span className="pl-lock"><Icon.lock /></span>
+                    : upnext.left != null ? (
+                      <svg className="pl-ring" viewBox="0 0 40 40" aria-hidden="true" key={upnext.k}>
+                        <circle cx="20" cy="20" r="17" /><circle className="go" cx="20" cy="20" r="17" style={{ "--s": `${COUNTDOWN}s` }} />
+                        <text x="20" y="25" textAnchor="middle">{Math.max(0, upnext.left)}</text>
+                      </svg>
+                    ) : <span className="pl-lock"><Icon.pPlay /></span>}
+                </div>
+                <div className="pl-cliff-text">
+                  {upnext.kind === "next" ? (
+                    <>
+                      <b id="pl-cliff-next">{t("Episode {n}", { n: upnext.k })}</b>
+                      <small>{upnext.left != null ? t("Diputar dalam {s} detik", { s: Math.max(0, upnext.left) }) : durationText(episodeSeconds(d, upnext.k))}</small>
+                    </>
+                  ) : (
+                    <>
+                      <b id="pl-cliff-next">{gateText.msg}</b>
+                      <small>{gateText.sub}</small>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="pl-cliff-actions">
+                {upnext.kind === "next" && <button ref={cliffGo} className="btn btn-gold" type="button" data-pl="cliff-go" onClick={() => goEpisode(upnext.k)}><Icon.pPlay />{t("Tonton Ep {n}", { n: upnext.k })}</button>}
+                {upnext.kind === "gate" && upnext.gate === "locked" && <button ref={cliffGo} className="btn btn-gold" type="button" data-pl="cliff-go" onClick={() => openSheet({ type: "price", id: d.id, n: upnext.k })}><Icon.unlock />{t("Buka Ep {n} · {c} koin", { n: upnext.k, c: epCoins(d) })}</button>}
+                {upnext.kind === "gate" && upnext.gate === "early" && <a ref={cliffGo} className="btn btn-gold" href="#/vip" data-pl="cliff-go" onClick={leaveToVip}><Icon.crown />{t("Tonton sekarang dengan VIP")}</a>}
+                {upnext.kind === "next" && upnext.left != null
+                  ? <button className="btn btn-line" type="button" data-pl="cliff-cancel" onClick={() => { setUpnext((u) => ({ ...u, left: null })); setNote(t("Putar otomatis dibatalkan.")); requestAnimationFrame(() => cliffGo.current?.focus({ preventScroll: true })); }}>{t("Batal")}</button>
+                  : <button ref={upnext.kind === "gate" && upnext.gate === "soon" ? cliffGo : undefined} className="btn btn-line" type="button" data-pl="cliff-close" onClick={hideUpNext}>{t("Tutup")}</button>}
+              </div>
+            </section>
+          </>
         )}
 
         {phase && (

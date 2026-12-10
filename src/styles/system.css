@@ -40,8 +40,8 @@
 .btn-sm, .vip-banner .btn, .pl-ad-foot .btn, .pl-upnext .btn, .pl-compose .btn {
   min-height: var(--btn-sm); height: auto; font-size: 14px; padding: 0 16px;
 }
-.btn-line { background: transparent; border: 1px solid var(--glass-line); color: var(--paper); }
-.btn-line:hover { border-color: rgba(237, 230, 214, .35); }
+.btn-line { background: transparent; border: 1px solid var(--control-line); color: var(--paper); }
+.btn-line:hover { border-color: rgba(237, 230, 214, .7); }
 .btn-danger { color: #F0A096; }
 .btn-danger:hover { border-color: rgba(240, 160, 150, .5); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: default; }
@@ -78,7 +78,7 @@
 .pl-rail button { display: grid; justify-items: center; gap: 4px; width: 56px; color: var(--paper); }
 .pl-rail button > span {
   width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(8, 14, 15, .42); border: 1px solid var(--glass-line);
+  background: rgba(8, 14, 15, .42); border: 1px solid var(--control-line);
   backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
   transition: transform .3s var(--spring), background-color .2s, color .2s;
 }
@@ -112,7 +112,7 @@
 .hero-pause {
   position: absolute; top: 12px; right: 12px; z-index: 1;
   width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-  color: var(--paper); background: rgba(8, 14, 15, .35); border: 1px solid var(--glass-line);
+  color: var(--paper); background: rgba(8, 14, 15, .35); border: 1px solid var(--control-line);
   transition: background-color .2s;
 }
 .hero-pause:hover { background: rgba(8, 14, 15, .6); }
@@ -251,3 +251,90 @@ body.is-anon .dock, body.is-anon .topbar .avatar, body.is-anon .topbar [data-sea
   .foot-links { grid-template-columns: repeat(4, auto); justify-content: end; gap: 0 28px; }
   .foot-base { grid-column: 1 / -1; }
 }
+
+/* ---------- Control edges (WCAG 1.4.11) ----------
+   Cards and panels keep the faint 14% edge. Anything you can press gets
+   --control-line (48% paper, about 4:1 on ink) and a darker fill so the
+   edge still reads over a bright poster. */
+.btn-glass, .icon-btn.glass, .back.glass, .lang-pill.glass { border-color: var(--control-line); }
+.btn-glass { background: rgba(8, 14, 15, .5); }
+.btn-glass:hover, .icon-btn.glass:hover, .back.glass:hover { border-color: rgba(237, 230, 214, .72); }
+.btn-glass[aria-pressed="true"] { border-color: rgba(216, 178, 106, .7); }
+
+/* ---------- Search: suggestions before and after a miss ---------- */
+.search-popular { margin-top: 20px; }
+.term-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--gutter); margin: 0; list-style: none; }
+.term-chips .chip { display: inline-flex; align-items: center; gap: 8px; color: var(--paper); }
+.term-chips .chip svg { width: 16px; height: 16px; color: var(--paper-faint); }
+.term-chips .chip:hover { border-color: var(--control-line); }
+.search-empty { margin-top: 28px; }
+.search-empty .empty { max-width: 46ch; }
+
+/* ---------- Cliffhanger card: how this episode ended, and the way into the next ----------
+   Sits on the picture like an end title, not in a floating box. */
+.pl-cliff-scrim {
+  position: absolute; inset: 0; z-index: 2;
+  background: linear-gradient(180deg, rgba(8, 14, 15, .15) 0%, rgba(8, 14, 15, .55) 40%, rgba(8, 14, 15, .92) 100%);
+  animation: fade-in .5s var(--ease) both;
+}
+.pl-cliff {
+  position: absolute; z-index: 3; left: 32px; bottom: 116px; width: min(540px, calc(100% - 140px));
+  display: grid; gap: 20px; color: var(--paper);
+  animation: rise-in .6s var(--spring) both;
+}
+.pl-cliff-hook span { display: block; font-size: 13px; font-weight: 600; color: var(--gold); margin-bottom: 8px; }
+.pl-cliff-hook blockquote {
+  margin: 0; font-family: var(--serif); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.3; text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .6);
+}
+.pl-cliff-hook blockquote::before { content: "“"; } .pl-cliff-hook blockquote::after { content: "”"; }
+.pl-cliff-next { display: flex; align-items: center; gap: 14px; }
+.pl-cliff-art { position: relative; width: 128px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; flex: none; border: 1px solid var(--control-line); }
+.pl-cliff-text b { display: block; font-size: 17px; }
+.pl-cliff-text small { display: block; margin-top: 2px; font-size: 13px; color: var(--paper-dim); max-width: 34ch; }
+.pl-ring { position: absolute; inset: 0; margin: auto; width: 44px; height: 44px; rotate: -90deg; }
+.pl-ring circle { fill: rgba(8, 14, 15, .55); stroke: rgba(237, 230, 214, .3); stroke-width: 3; }
+.pl-ring .go { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 107; stroke-dashoffset: 107; animation: ring var(--s) linear forwards; }
+.pl-ring text { rotate: 90deg; transform-origin: 20px 20px; fill: var(--paper); font-size: 14px; font-weight: 700; }
+@keyframes ring { to { stroke-dashoffset: 0; } }
+.pl-cliff-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pl-cliff-actions .btn svg { width: 18px; height: 18px; }
+.player.has-cliff .pl-big, .player.has-cliff .pl-note, .player.has-cliff .pl-danmaku { opacity: 0; pointer-events: none; }
+.player.has-cliff .pl-step { z-index: 4; }
+@media (prefers-reduced-motion: reduce) { .pl-ring .go { animation: none; stroke-dashoffset: 0; } }
+@media (max-width: 899px) {
+  .pl-cliff { left: 18px; right: 18px; width: auto; bottom: calc(132px + env(safe-area-inset-bottom)); gap: 16px; }
+  .pl-cliff-art { width: 104px; }
+}
+.player.vertical .pl-cliff { right: 76px; }
+.player.vertical .pl-cliff-actions .btn { flex: 1 1 auto; }
+
+/* ---------- Episode stepper (wide screens): the visible form of swipe/scroll ---------- */
+.pl-step {
+  position: absolute; z-index: 2; right: 18px; top: 50%; translate: 0 -50%;
+  display: grid; justify-items: center; gap: 6px;
+  transition: opacity .35s var(--ease), translate .45s var(--ease);
+}
+.pl-step button {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--paper);
+  background: rgba(8, 14, 15, .45); border: 1px solid var(--control-line);
+  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  transition: background-color .2s, border-color .2s, transform .3s var(--spring);
+}
+.pl-step button:hover:not(:disabled) { background: rgba(8, 14, 15, .7); border-color: rgba(237, 230, 214, .72); }
+.pl-step button:active:not(:disabled) { transform: scale(.9); }
+.pl-step button:disabled { opacity: .35; cursor: default; }
+.pl-step button:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+.pl-step svg { width: 22px; height: 22px; }
+.pl-step span { font-size: 13px; color: var(--paper); text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.pl-step span small { color: var(--paper-dim); font-size: 11px; }
+.player.idle .pl-step { opacity: 0; translate: 12px -50%; pointer-events: none; }
+.player.pre .pl-step { opacity: 0; pointer-events: none; }
+.player:not(.vertical) .pl-swipe-hint { top: auto; bottom: 120px; }
+@keyframes fade-in { from { opacity: 0; } }
+/* Cliff card fixes: the scrim never blocks the controls; buttons keep their own width on wide screens; hanging quote. */
+.pl-cliff-scrim { pointer-events: none; }
+.player.has-cliff .pl-controls, .player.has-cliff .pl-top { z-index: 3; }
+.pl-cliff-actions .btn { flex: 0 0 auto; width: auto; }
+.player.vertical .pl-cliff-actions .btn { flex: 1 1 auto; }
+.pl-cliff-hook blockquote { text-indent: -.42em; }
