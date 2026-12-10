@@ -173,7 +173,7 @@ export default function Vip() {
               </dl>
               {sub?.renew === false
                 ? <button className="btn btn-gold" type="button" onClick={() => setRenew(true)}>{t("Nyalakan lagi perpanjangan")}</button>
-                : <button className="btn btn-line" type="button" onClick={() => openSheet({ type: "vipStop" })}>{t("Berhenti VIP")}</button>}
+                : <button className="btn btn-line btn-danger" type="button" onClick={() => openSheet({ type: "vipStop" })}>{t("Berhenti VIP")}</button>}
             </>
           ) : (
             <>
