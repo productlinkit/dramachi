@@ -1,14 +1,28 @@
 // "Satu Malam di Bund": the viewer picks each turn; a 12-second timer picks for them if they wait.
+// The timer can be switched off (WCAG 2.2.1), before the story or mid-scene.
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store.js";
 import { t } from "../i18n.js";
 import { STORY, CHOICE_SECONDS } from "../data/catalog.js";
 import { stillArt } from "../lib/logic.js";
-import { addEnding, toast } from "../lib/actions.jsx";
+import { addEnding, setSetting, toast } from "../lib/actions.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { BackLink, Stagger } from "../components/common.jsx";
 
+function TimerSwitch() {
+  const { settings } = useStore();
+  const on = settings.ifTimer !== false;
+  return (
+    <div className="if-timer-row">
+      <span id="if-timer-label">{t("Batas waktu memilih ({s} detik)", { s: CHOICE_SECONDS })}</span>
+      <button className="switch" type="button" role="switch" aria-checked={on} aria-labelledby="if-timer-label" onClick={() => setSetting("ifTimer", !on)}><i /></button>
+    </div>
+  );
+}
+
 function Intro({ onStart }) {
+  const { settings } = useStore();
+  const timed = settings.ifTimer !== false;
   return (
     <>
       <div className="if-scene art" style={stillArt(STORY.scenes.s1.still)} />
@@ -16,7 +30,8 @@ function Intro({ onStart }) {
         <span className="if-kicker"><Icon.branch />{t("Film interaktif pertama di DramaChi")}</span>
         <h1>{t(STORY.title)} <span lang="zh-Hans">{STORY.cn}</span></h1>
         <p>{t("Kamu adalah Qin Yue, penerjemah di Shanghai. Satu panggilan tengah malam membuka lagi cerita yang kamu kira sudah selesai. Setiap pilihan membawa ke adegan berbeda.")}</p>
-        <p className="if-meta">{t("Waktu memilih {s} detik. Kalau habis, cerita memilih untukmu.", { s: CHOICE_SECONDS })}</p>
+        <p className="if-meta">{timed ? t("Waktu memilih {s} detik. Kalau habis, cerita memilih untukmu.", { s: CHOICE_SECONDS }) : t("Tanpa batas waktu. Pilih kapan pun kamu siap.")}</p>
+        <TimerSwitch />
         <button className="btn btn-gold" type="button" onClick={onStart}><Icon.play />{t("Mulai cerita")}</button>
         <p className="if-note">{t("Pratinjau: adegan ditampilkan sebagai foto still.")}</p>
       </div>
@@ -26,17 +41,20 @@ function Intro({ onStart }) {
 
 function Scene({ node, step, onChoose }) {
   const sc = STORY.scenes[node];
+  const { settings } = useStore();
+  const timed = settings.ifTimer !== false;
   const [chosen, setChosen] = useState(null);
   const first = useRef(null);
   useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
-  // Time runs out: the first choice is taken.
+  // Time runs out: the first choice is taken. Switching the timer off cancels it at once.
   useEffect(() => {
+    if (!timed) return;
     const id = setTimeout(() => {
       toast(<span>{t("Waktu habis, cerita memilih untukmu.")}</span>);
       pick(0);
     }, CHOICE_SECONDS * 1000);
     return () => clearTimeout(id);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [timed]); // eslint-disable-line react-hooks/exhaustive-deps
   const taken = useRef(false); // a ref, so the timeout sees a choice made a moment earlier
   const pick = (i) => {
     if (taken.current) return;
@@ -50,7 +68,13 @@ function Scene({ node, step, onChoose }) {
       <div className="if-card liquid">
         <span className="if-kicker">{t("Adegan {n}", { n: step })}</span>
         <p className="if-line">{t(sc.text)}</p>
-        <div className="if-timer" style={{ "--s": `${CHOICE_SECONDS}s` }} aria-hidden="true"><i /></div>
+        {timed && (
+          <div className="if-timer-wrap">
+            <div className="if-timer" style={{ "--s": `${CHOICE_SECONDS}s` }} aria-hidden="true"><i /></div>
+            <button className="link-btn" type="button" onClick={() => setSetting("ifTimer", false)}>{t("Matikan timer")}</button>
+          </div>
+        )}
+        <p className="visually-hidden" aria-live="polite">{timed ? t("Kamu punya {s} detik untuk memilih.", { s: CHOICE_SECONDS }) : t("Timer mati. Pilih kapan pun kamu siap.")}</p>
         <div className="if-choices" role="group" aria-label={t("Pilih langkahmu")}>
           {sc.choices.map(([label], i) => (
             <button key={label} ref={i === 0 ? first : undefined} className={`if-choice${chosen === i ? " chosen" : ""}`} type="button"

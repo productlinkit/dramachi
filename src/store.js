@@ -16,7 +16,7 @@ function initialState() {
     // persistent
     saved: new Set(read("dramachi:saved", ["heartbeat", "starlight"]).filter(exists)),
     user: read("dramachi:user", null),
-    settings: { autoplay: true, notify: true, quality: "Otomatis", lang: "id", danmaku: true, hideSpoilers: true, ...read("dramachi:settings", {}) },
+    settings: { autoplay: true, notify: true, quality: "Otomatis", lang: "id", danmaku: true, hideSpoilers: true, ifTimer: true, ...read("dramachi:settings", {}) },
     vip: read("dramachi:vip", false), // false, or the time VIP ends
     // Subscription details while VIP is on: plan, how it is paid, and whether it renews.
     sub: read("dramachi:sub", null), // { plan: "month" | "year", method: string, renew: boolean }
@@ -31,10 +31,11 @@ function initialState() {
     endings: new Set(read("dramachi:endings", [])),
     // Watch position per drama: episode, second inside it, and when it was last watched.
     continue: (read("dramachi:continue", null) || [
-      { id: "cold-ceo", ep: 31, t: 754, at: Date.now() - 3 * DAY },
-      { id: "red-lantern", ep: 9, t: 1312, at: Date.now() - 9 * DAY },
+      { id: "cold-ceo", ep: 31, t: 94, at: Date.now() - 3 * DAY },
+      { id: "red-lantern", ep: 9, t: 71, at: Date.now() - 9 * DAY },
       { id: "roommate", ep: 4, t: 0, at: Date.now() - 20 * DAY },
-    ]).filter((c) => exists(c.id)),
+    // Episodes are at most 3 minutes now; a position saved under the old 45-minute episodes starts over.
+    ]).filter((c) => exists(c.id)).map((c) => (c.t > 180 ? { ...c, t: 0 } : c)),
     // UI only
     hero: 0,
     genre: "all",

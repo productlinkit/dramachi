@@ -5,13 +5,18 @@ import { DAY, getState, useStore } from "../store.js";
 import { t } from "../i18n.js";
 import { QUALITIES, REACTIONS, VIP_QUALITIES, byId } from "../data/catalog.js";
 import {
-  access, addComment, art, episodeArt, episodeMinutes, fmtTime, recapLines, resumeOf, scheduleText, sceneComments, syncText,
+  access, addComment, art, episodeArt, episodeSeconds, fmtTime, recapLines, resumeOf, scheduleText, sceneComments, syncText,
 } from "../lib/logic.js";
 import { closePlayerNow, learn, openSheet, saveProgress, setSetting, toast, toggleSave } from "../lib/actions.jsx";
 import { EASE, reduce, visible } from "../lib/motion.js";
 import { Icon } from "./Icon.jsx";
 
 const AD_SECONDS = 6;
+// No pre-roll for anyone who has paid: VIP, the full drama pass, or this episode opened with coins.
+const adFree = (id, n) => {
+  const s = getState();
+  return !!s.vip || s.owned.has(id) || s.unlocked.has(`${id}:${n}`);
+};
 const AD_SKIP_AFTER = 3;
 const RECAP_SECONDS = 30;
 const LANES = 4;
@@ -46,13 +51,13 @@ function Player({ id, n: n0, t: t0, recap, from }) {
   const P = useRef(null);
   if (!P.current) {
     const resume = resumeOf(d);
-    const dur = episodeMinutes(d, n0) * 60;
+    const dur = episodeSeconds(d, n0);
     const startT = Math.min(dur - 5, Math.max(0, t0 ?? (resume && resume.ep === n0 ? resume.t : 0)));
     const stale = resume && resume.ep === n0 && Date.now() - resume.at > 2 * DAY;
     P.current = {
       n: n0, t: startT, dur, startT, last: performance.now(), sec: -1, ci: 0, lane: 0, comments: [],
       playing: false, scrubbing: false, phase: null, closed: false, compose: false, qOpen: false,
-      queue: [...(getState().vip ? [] : ["ad"]), ...(n0 > 1 && (recap || stale) ? ["recap"] : [])],
+      queue: [...(adFree(id, n0) ? [] : ["ad"]), ...(n0 > 1 && (recap || stale) ? ["recap"] : [])],
     };
   }
   const p = P.current;
@@ -96,7 +101,7 @@ function Player({ id, n: n0, t: t0, recap, from }) {
   // The three busiest stretches of the episode get a mark on the track.
   const heat = useMemo(() => {
     const bins = new Array(40).fill(0);
-    baseComments.forEach((c) => { bins[Math.min(39, Math.floor((c.t / (episodeMinutes(d, n) * 60)) * 40))] += 1; });
+    baseComments.forEach((c) => { bins[Math.min(39, Math.floor((c.t / episodeSeconds(d, n)) * 40))] += 1; });
     return bins.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(([v]) => v > 2).map(([, i]) => i);
   }, [baseComments]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -202,7 +207,7 @@ function Player({ id, n: n0, t: t0, recap, from }) {
     saveProgress(d, k, 0);
     p.n = k;
     p.t = 0;
-    p.dur = episodeMinutes(d, k) * 60;
+    p.dur = episodeSeconds(d, k);
     clearDanmaku();
     setN(k);
     paint();
@@ -573,7 +578,7 @@ function Player({ id, n: n0, t: t0, recap, from }) {
         </form>
 
         <div className="pl-controls liquid">
-          <div className="pl-scrub" role="slider" tabIndex={0} aria-label={t("Posisi pemutaran")} aria-valuemin={0} aria-valuemax={Math.floor(episodeMinutes(d, n) * 60)} ref={scrub} {...scrubHandlers}>
+          <div className="pl-scrub" role="slider" tabIndex={0} aria-label={t("Posisi pemutaran")} aria-valuemin={0} aria-valuemax={episodeSeconds(d, n)} ref={scrub} {...scrubHandlers}>
             <div className="pl-track" ref={track}>
               <i className="pl-fill" ref={fill} />
               <span className="pl-heat">{heat.map((i) => <i key={i} style={{ left: `${(i + 0.5) * 2.5}%` }} title={t("Momen ramai")} />)}</span>

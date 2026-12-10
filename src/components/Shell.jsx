@@ -217,3 +217,32 @@ export function Toast() {
   }, [toast?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div className={`toast liquid${show ? " show" : ""}`} role="status" aria-live="polite">{toast?.node}</div>;
 }
+
+/* ---------- Footer ---------- */
+// Help and legal links on every page except sign-in (which has its own) and the detail page,
+// where the sticky watch button owns the bottom of the screen.
+export function Footer() {
+  const { settings } = useStore();
+  const lang = LANGS.find((l) => l.id === settings.lang);
+  return (
+    <footer className="site-foot">
+      <div className="foot-brand">
+        <img src="img/dramachi-mark.png?v=2" alt="" width="36" height="36" />
+        <div>
+          <b>DramaChi</b>
+          <p>{t("Drama China pendek, 1–3 menit per episode. Episode 1–10 selalu gratis.")}</p>
+        </div>
+      </div>
+      <nav className="foot-links" aria-label={t("Bantuan dan informasi")}>
+        <a href="#/bantuan">{t("Bantuan & FAQ")}</a>
+        <a href="#/bantuan/syarat">{t("Syarat & Ketentuan")}</a>
+        <a href="#/bantuan/privasi">{t("Kebijakan Privasi")}</a>
+        <a href="#/bantuan/kontak">{t("Hubungi kami")}</a>
+      </nav>
+      <div className="foot-base">
+        <small>{t("© {y} DramaChi. Pembayaran pulsa diproses lewat operator seluler.", { y: new Date().getFullYear() })}</small>
+        <button className="link-btn" type="button" onClick={() => openSheet({ type: "lang" })}>{lang.label}</button>
+      </div>
+    </footer>
+  );
+}

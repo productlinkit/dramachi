@@ -4,7 +4,7 @@ import { useStore } from "../store.js";
 import { t } from "../i18n.js";
 import { FREE_EPS, VIP_MONTH, rp, byId, epCoins } from "../data/catalog.js";
 import {
-  art, episodeArt, episodeMinutes, genreLabel, isOngoing, aired, statusText, fmtTime, fmtViews,
+  art, episodeArt, episodeSeconds, genreLabel, isOngoing, aired, statusText, fmtTime, fmtViews,
   pricing, costToFinish, currentEp, latestContinue, syncText, sceneComments, access, resumeOf,
 } from "../lib/logic.js";
 import { toggleSave, toast, tNode, openSheet, openPlayer } from "../lib/actions.jsx";
@@ -29,7 +29,6 @@ export function Tags({ d, extra = [] }) {
     <ul className="tags">
       {d.isNew && <li className="seal">{t("Baru")}</li>}
       <li>{genreLabel(d.genre)}</li>
-      {d.short && <li>{t("Drama pendek")}</li>}
       <li>{t("{n} episode", { n: d.eps })}</li>
       <li>{d.year}</li>
       {extra.map((x) => <li key={x}>{x}</li>)}
@@ -197,8 +196,8 @@ export function Stagger({ as: Tag = "div", className, itemsKey, children, ...res
   return <Tag className={className} ref={ref} {...rest}>{children}</Tag>;
 }
 
-export function Grid({ list, empty }) {
-  if (!list.length) return <p className="empty">{empty}</p>;
+export function Grid({ list, empty, action }) {
+  if (!list.length) return <div className="empty-state"><p className="empty">{empty}</p>{action}</div>;
   return <Stagger className="grid" itemsKey={list.map((d) => d.id).join()}>{list.map((d) => <PosterCard key={d.id} d={d} />)}</Stagger>;
 }
 
@@ -223,7 +222,7 @@ export function ResumePill() {
         onClick={(e) => playOrPrice(d, c.ep, { t: c.t, from: e.currentTarget.querySelector(".resume-art") })}>
         <span className="resume-art art" style={episodeArt(d, c.ep)}>
           <i><Icon.play /></i>
-          {c.t ? <em style={{ width: `${Math.round((c.t / (episodeMinutes(d, c.ep) * 60)) * 100)}%` }} /> : null}
+          {c.t ? <em style={{ width: `${Math.min(100, Math.round((c.t / episodeSeconds(d, c.ep)) * 100))}%` }} /> : null}
         </span>
         <span className="resume-text">
           <b>{t("Lanjut Ep {n}", { n: c.ep })}{c.t ? <> <small>{t("dari {time}", { time: fmtTime(c.t) })}</small></> : null}</b>
@@ -242,15 +241,15 @@ export function ContinueSection({ title }) {
     <RailSection title={title} note={syncText()} className="rail-continue" itemsKey={list.map((c) => `${c.id}${c.ep}`).join()}>
       {list.map(({ id, ep, t: sec }) => {
         const d = byId(id);
-        const dur = episodeMinutes(d, ep) * 60;
+        const dur = episodeSeconds(d, ep);
         return (
           <a key={id} className="continue-card" href={`#/d/${d.id}`}>
             <div className="art" style={episodeArt(d, ep)}>
               <span className="play glass" aria-hidden="true"><Icon.play /></span>
-              <span className="progress"><i style={{ width: `${Math.round((sec / dur) * 100)}%` }} /></span>
+              <span className="progress"><i style={{ width: `${Math.min(100, Math.round((sec / dur) * 100))}%` }} /></span>
             </div>
             <h3>{d.title}</h3>
-            <p>{t("Ep {n} dari {total}", { n: ep, total: d.eps })}{sec ? ` · ${t("berhenti di {time}", { time: fmtTime(sec) })}` : ""}</p>
+            <p>{t("Ep {n} dari {total}", { n: ep, total: d.eps })}{sec ? ` · ${t("berhenti di {time}", { time: fmtTime(Math.min(sec, dur)) })}` : ""}</p>
           </a>
         );
       })}

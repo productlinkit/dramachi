@@ -71,7 +71,7 @@ function Pass({ name, plan, vip, lang, stamped }) {
   return (
     <div className="pass-stage" onPointerMove={move} onPointerLeave={leave}>
       <div className={`pass${vip ? " active" : ""}${stamped ? " stamped" : ""}`} ref={el} role="img"
-        aria-label={vip ? t("VIP aktif sampai {date}", { date: dateText(until, lang) }) : t("Kartu VIP {plan}", { plan: t(plan === "year" ? "Tahunan" : "Bulanan") })}>
+        aria-label={vip ? t("VIP aktif sampai {date}", { date: dateText(until, lang) }) : t("Kartu VIP {plan}, belum aktif", { plan: t(plan === "year" ? "Tahunan" : "Bulanan") })}>
         <div className="pass-top">
           <img src="img/dramachi-mark.png?v=2" alt="" width="40" height="40" />
           <span className="pass-brand">DramaChi <b>VIP</b></span>
@@ -80,8 +80,11 @@ function Pass({ name, plan, vip, lang, stamped }) {
         <div className="pass-mid" aria-hidden="true" lang="zh-Hans">会员</div>
         <div className="pass-foot">
           <div><small>{t("Nama")}</small><b>{name}</b></div>
-          <div key={plan + (vip ? "a" : "")} className="pass-swap"><small>{vip ? t("Status") : t("Paket")}</small><b>{vip ? t("Aktif") : t(plan === "year" ? "Tahunan" : "Bulanan")}</b></div>
-          <div key={until} className="pass-swap"><small>{t("Berlaku sampai")}</small><b>{dateText(until, lang)}</b></div>
+          {/* Before purchase the card says plainly that nothing is active yet, and shows no end date. */}
+          <div key={vip ? "a" : "p"} className="pass-swap"><small>{t("Status")}</small><b className={vip ? "" : "pass-pending"}>{vip ? t("Aktif") : t("Belum aktif")}</b></div>
+          {vip
+            ? <div key={until} className="pass-swap"><small>{t("Berlaku sampai")}</small><b>{dateText(until, lang)}</b></div>
+            : <div key={plan} className="pass-swap"><small>{t("Paket")}</small><b>{t(plan === "year" ? "Tahunan" : "Bulanan")}</b></div>}
         </div>
         <i className="pass-sheen" aria-hidden="true" />
       </div>

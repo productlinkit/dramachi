@@ -41,8 +41,12 @@ export const stillArt = ([id, n]) => episodeArt(byId(id), n);
 
 export const PAGE = 12; // 4 rows of 3 tiles
 export const rangeStart = (ep) => Math.floor((ep - 1) / PAGE) * PAGE + 1;
-// Short dramas run about two minutes an episode; series run about 45.
-export const episodeMinutes = (d, n) => (d.short ? 2 + (n % 2) : 40 + ((Math.imul(n, 7) + d.img * 3) % 9));
+// Every episode is a short vertical episode of 1 to 3 minutes (60 to 180 seconds), fixed per drama and episode.
+export const episodeSeconds = (d, n) => 60 + ((Math.imul(n, 37) + d.img * 53) % 121);
+export const episodeMinutes = (d, n) => episodeSeconds(d, n) / 60;
+export const durationText = (sec) => (sec % 60 ? t("{m} menit {s} detik", { m: Math.floor(sec / 60), s: sec % 60 }) : t("{m} menit", { m: sec / 60 }));
+// Whole drama, for "finish it tonight" lists.
+export const totalSeconds = (d) => { let s = 0; for (let n = 1; n <= d.eps; n++) s += episodeSeconds(d, n); return s; };
 
 export const isOngoing = (d) => !!ONGOING[d.id];
 export const aired = (d) => ONGOING[d.id]?.aired ?? d.eps;
@@ -166,11 +170,11 @@ export function addComment(d, n, c) {
   try { localStorage.setItem("dramachi:danmaku", JSON.stringify(all)); } catch {}
 }
 export function sceneComments(d, n) {
-  const dur = episodeMinutes(d, n) * 60;
+  const dur = episodeSeconds(d, n);
   const rnd = seeded(d, n);
   const names = { a: d.cast[0][1], b: d.cast[1]?.[1] || d.cast[0][1], k: Math.min(d.eps, n + 3 + Math.floor(rnd() * 6)) };
   const hot = [rnd(), rnd(), rnd()].map((x) => 0.08 + x * 0.84);
-  const count = d.short ? 14 : 40;
+  const count = Math.round(dur / 7);
   const list = [];
   const used = new Set();
   // Text comments never repeat within one episode; walk forward from the random pick until unused.

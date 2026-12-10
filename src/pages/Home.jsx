@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getState, setState, useStore } from "../store.js";
 import { t } from "../i18n.js";
 import { DRAMAS, FEATURED, TRENDING, TROPES, STORY, byId } from "../data/catalog.js";
-import { art, isOngoing, picks, whyText, gemList, rating, views, dec, fmtViews, stillArt } from "../lib/logic.js";
+import { art, isOngoing, picks, whyText, gemList, rating, views, dec, fmtViews, stillArt, totalSeconds } from "../lib/logic.js";
 import { reduce, splashUp, transition } from "../lib/motion.js";
 import { Icon } from "../components/Icon.jsx";
 import { ChipGroup, ContinueSection, PosterCard, RailSection, ResumePill, SaveButton, Tags } from "../components/common.jsx";
@@ -20,6 +20,15 @@ function Hero() {
   const ref = useRef(null);
   const progress = useRef(0);
   const d = byId(FEATURED[hero]);
+  // WCAG 2.2.2: anything that moves on its own for more than 5 seconds needs a way to stop it.
+  const [paused, setPaused] = useState(() => localStorage.getItem("dramachi:heroPaused") === "1");
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const togglePause = () => {
+    const on = !paused;
+    setPaused(on);
+    localStorage.setItem("dramachi:heroPaused", on ? "1" : "0");
+  };
 
   useEffect(() => { progress.current = 0; }, [hero]);
   useEffect(() => {
@@ -33,7 +42,7 @@ function Hero() {
       const dt = now - last;
       last = now;
       const h = ref.current;
-      if (h && inView && !reduce() && !splashUp() && !getState().player && document.visibilityState === "visible" && !h.matches(":hover, :focus-within")) {
+      if (h && inView && !pausedRef.current && !reduce() && !splashUp() && !getState().player && document.visibilityState === "visible" && !h.matches(":hover, :focus-within")) {
         progress.current += dt / HERO_MS;
         if (progress.current >= 1) { progress.current = 0; setHero((getState().hero + 1) % FEATURED.length); }
         h.style.setProperty("--hp", progress.current.toFixed(4));
@@ -67,13 +76,16 @@ function Hero() {
   };
 
   return (
-    <section className="hero" aria-label={t("Drama pilihan")} ref={ref} {...handlers}>
+    <section className={`hero${paused ? " hero-paused" : ""}`} aria-label={t("Drama pilihan")} ref={ref} {...handlers}>
       <div className="hero-art art" style={art(d)} />
       <div className="hero-cover art" style={art(d)} aria-hidden="true" />
       <div className="hero-stage" aria-hidden="true">
         <p className="hero-cn" lang="zh-Hans" style={{ "--n": [...d.cn].length }}>{d.cn}</p>
       </div>
       <div className="hero-panel glass">
+        <button className="hero-pause" type="button" aria-pressed={paused} aria-label={t("Jeda pergantian otomatis")} onClick={togglePause}>
+          {paused ? <Icon.pPlay /> : <Icon.pPause />}
+        </button>
         <Tags d={d} extra={[isOngoing(d) ? t("Berjalan") : t("Tamat")]} />
         <h1>{d.title}</h1>
         <p>{d.blurb}</p>
@@ -126,7 +138,8 @@ export default function Home() {
   const { trope, vip } = useStore();
   const CAP = 12; // a rail longer than this stops being browsable; "Lihat semua" covers the rest
   const newest = DRAMAS.filter((d) => d.isNew).slice(0, CAP);
-  const shorts = DRAMAS.filter((d) => d.short).slice(0, CAP);
+  // Every episode is 1 to 3 minutes, so "short" now means the whole drama fits in an hour.
+  const shorts = DRAMAS.filter((d) => totalSeconds(d) <= 3600).sort((a, b) => totalSeconds(a) - totalSeconds(b)).slice(0, CAP);
   const forYou = picks(10);
   const tropeList = DRAMAS.filter((d) => trope === "all" || d.tropes.includes(trope)).slice(0, CAP);
   const gems = gemList().slice(0, CAP);
@@ -162,8 +175,8 @@ export default function Home() {
       <RailSection title={<><Icon.gem />{t("Hidden gem")}</>} note={t("Rating tinggi, belum banyak yang tahu")} itemsKey={gems.map((d) => d.id).join()}>
         {gems.map((d) => <PosterCard key={d.id} d={d} sub={`★ ${dec(rating(d))} · ${fmtViews(views(d))}`} />)}
       </RailSection>
-      <RailSection title={t("Drama pendek")} note={t("Sekitar 2 menit per episode")} itemsKey="shorts">
-        {shorts.map((d) => <PosterCard key={d.id} d={d} />)}
+      <RailSection title={t("Tamat dalam 1 jam")} note={t("Episode 1–3 menit, cukup untuk sekali duduk")} itemsKey="shorts">
+        {shorts.map((d) => <PosterCard key={d.id} d={d} sub={t("{m} menit total", { m: Math.round(totalSeconds(d) / 60) })} />)}
       </RailSection>
     </>
   );

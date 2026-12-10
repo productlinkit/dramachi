@@ -96,12 +96,17 @@ export function cycleQuality() {
 /* ---------- Account ---------- */
 // Signing in from guest mode keeps everything the guest built up on this device and moves it to the
 // account: watch history, My List, playlists, purchases, coins and taste.
-export function login(email) {
+const nameFromEmail = (email) => email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+// Email + password, a new account, or a phone number confirmed by SMS code all end here.
+export function login(email, { name, phone, fresh } = {}) {
   const s = getState();
-  const local = email.split("@")[0].replace(/[._-]+/g, " ");
   const wasGuest = !!s.user?.guest;
-  setState({ user: { name: local.replace(/\b\w/g, (c) => c.toUpperCase()), email, syncedAt: Date.now() } });
+  const user = { name: name || (email ? nameFromEmail(email) : t("Pengguna {d}", { d: phone.slice(-4) })), syncedAt: Date.now() };
+  if (email) user.email = email;
+  if (phone) user.phone = phone;
+  setState({ user });
   go("#/");
+  if (fresh && !wasGuest) toast(<span>{t("Akun dibuat. Selamat datang, {name}!", { name: user.name })}</span>);
   if (wasGuest) {
     toast(<span>{t("Riwayat tamu dipindahkan ke akunmu: {a} tontonan, {b} di Daftarku, {c} playlist.", { a: s.continue.length, b: s.saved.size, c: s.playlists.length })}</span>);
   }

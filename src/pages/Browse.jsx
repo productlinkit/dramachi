@@ -10,8 +10,13 @@ import { BackLink, ChipGroup, Grid, PlaylistCover, Stagger } from "../components
 import { TropeChips } from "./Home.jsx";
 
 export function Explore() {
-  const { genre, status } = useStore();
+  const { genre, status, trope } = useStore();
   const list = filtered();
+  const active = [genre, status, trope].filter((v) => v !== "all").length;
+  const reset = () => {
+    setState({ genre: "all", status: "all", trope: "all" });
+    requestAnimationFrame(() => document.querySelector(".trope-chips [aria-pressed='true'], .trope-chips button")?.focus({ preventScroll: true }));
+  };
   return (
     <div className="page">
       <h1 className="page-title">{t("Jelajah")}</h1>
@@ -23,14 +28,19 @@ export function Explore() {
       <p className="filter-label">{t("Status tayang")}</p>
       <ChipGroup className="status-chips" label={t("Filter status tayang")} value={status} onChange={(v) => setState({ status: v })}
         options={[["all", "Semua status"], ["done", "Sudah tamat"], ["live", "Masih berjalan"]].map(([value, label]) => ({ value, label: t(label) }))} />
-      <p className="result-count">{t("{n} drama", { n: list.length })}</p>
-      <div data-slot="grid"><Grid list={list} empty={t("Belum ada drama yang cocok dengan filter ini.")} /></div>
+      <div className="result-bar">
+        <p className="result-count" aria-live="polite">{t("{n} drama", { n: list.length })}</p>
+        {active > 0 && list.length > 0 && <button className="link-btn" type="button" onClick={reset}>{t("Reset filter ({n})", { n: active })}</button>}
+      </div>
+      <div data-slot="grid"><Grid list={list} empty={t("Belum ada drama yang cocok dengan filter ini.")}
+        action={<button className="btn btn-gold" type="button" onClick={reset}>{t("Reset filter")}</button>} /></div>
     </div>
   );
 }
 
 export function Search() {
   const { query } = useStore();
+  const clear = () => { setState({ query: "" }); input.current?.focus(); };
   const input = useRef(null);
   useEffect(() => { input.current?.focus(); }, []);
   return (
@@ -42,7 +52,8 @@ export function Search() {
         <input ref={input} type="search" value={query} onChange={(e) => setState({ query: e.target.value })}
           placeholder={t("Judul, pemain, trope, atau 北京")} autoComplete="off" />
       </label>
-      <div data-slot="grid"><Grid list={filtered({ byGenre: false })} empty={t("Tidak ada drama yang cocok. Coba judul lain atau nama pemain.")} /></div>
+      <div data-slot="grid"><Grid list={filtered({ byGenre: false })} empty={t("Tidak ada drama yang cocok. Coba judul lain atau nama pemain.")}
+        action={<button className="btn btn-line" type="button" onClick={clear}>{t("Hapus pencarian")}</button>} /></div>
     </div>
   );
 }

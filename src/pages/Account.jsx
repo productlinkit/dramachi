@@ -1,55 +1,11 @@
-// Login, Profile and VIP.
-import { useState } from "react";
+// Profile and settings. Sign-in screens live in Auth.jsx.
 import { useStore } from "../store.js";
 import { LANGS, LOCALE, t } from "../i18n.js";
-import { DRAMAS } from "../data/catalog.js";
-import { art, initial } from "../lib/logic.js";
-import { continueAsGuest, cycleQuality, guestSummary, login, logout, openSheet, setSetting } from "../lib/actions.jsx";
+import { initial } from "../lib/logic.js";
+import { cycleQuality, logout, openSheet, setSetting } from "../lib/actions.jsx";
 import { Icon } from "../components/Icon.jsx";
+import { maskPhone } from "../components/Checkout.jsx";
 import { ContinueSection, Stagger } from "../components/common.jsx";
-
-export function Login() {
-  const { settings, user } = useStore();
-  const [error, setError] = useState("");
-  const g = user?.guest ? guestSummary() : null;
-  const hasGuestData = g && (g.history + g.saved + g.playlists + g.coins) > 0;
-  const wall = DRAMAS.filter((d) => !d.size || d.size[0] > 600).slice(0, 24);
-  const submit = (e) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const email = form.email.value.trim();
-    const problem = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? t("Masukkan email yang valid, misalnya nama@email.com.")
-      : form.password.value.length < 6 ? t("Kata sandi minimal 6 karakter.")
-      : "";
-    setError(problem);
-    if (!problem) login(email);
-  };
-  return (
-    <div className="auth">
-      <div className="auth-wall" aria-hidden="true">{wall.map((d) => <span key={d.id} className="art" style={art(d)} />)}</div>
-      <form className="auth-card liquid" noValidate onSubmit={submit}>
-        <div className="auth-top">
-          <img className="auth-logo" src="img/dramachi-logo.png?v=2" alt="DramaChi" width="640" height="640" />
-          <button className="lang-pill glass" type="button" onClick={() => openSheet({ type: "lang" })}>
-            <Icon.globe /><span className="visually-hidden">{t("Bahasa aplikasi")}: </span><span>{LANGS.find((l) => l.id === settings.lang).short}</span>
-          </button>
-        </div>
-        <h1>{t("Masuk ke DramaChi")}</h1>
-        <p className="auth-lead">{t("Simpan riwayat tontonan dan Daftarku di semua perangkatmu.")}</p>
-        {hasGuestData && <p className="auth-sync">{t("Riwayat tamu ({a} tontonan, {b} di Daftarku) akan dipindahkan ke akun ini setelah masuk.", { a: g.history, b: g.saved })}</p>}
-        <label className="field"><span>{t("Email")}</span>
-          <input type="email" name="email" autoComplete="email" inputMode="email" placeholder={t("nama@email.com")} required />
-        </label>
-        <label className="field"><span>{t("Kata sandi")}</span>
-          <input type="password" name="password" autoComplete="current-password" placeholder={t("Minimal 6 karakter")} required />
-        </label>
-        <p className="form-error" role="alert" hidden={!error}>{error}</p>
-        <button className="btn btn-gold" type="submit">{t("Masuk")}</button>
-        <button className="btn btn-line" type="button" onClick={continueAsGuest}>{t("Lanjut tanpa akun")}</button>
-      </form>
-    </div>
-  );
-}
 
 function ToggleRow({ k, label, hint }) {
   const { settings } = useStore();
@@ -75,7 +31,7 @@ export function Profile() {
         <span className="monogram" aria-hidden="true">{initial(u.name)}</span>
         <div>
           <h1>{u.name}{vip ? <> <span className="vip-tag"><Icon.crown />VIP</span></> : null}</h1>
-          <p>{u.guest ? t("Riwayatmu hanya tersimpan di perangkat ini.") : u.email}</p>
+          <p>{u.guest ? t("Riwayatmu hanya tersimpan di perangkat ini.") : u.email || (u.phone && maskPhone(u.phone))}</p>
         </div>
         {u.guest && <a className="btn btn-gold" href="#/login">{t("Masuk atau daftar")}</a>}
       </div>
@@ -123,7 +79,8 @@ export function Profile() {
           <ToggleRow k="autoplay" label="Putar episode berikutnya" hint="Langsung lanjut saat episode selesai" />
           <ToggleRow k="danmaku" label="Komentar per adegan" hint="Tampilkan reaksi penonton di layar saat menonton" />
           <ToggleRow k="hideSpoilers" label="Sembunyikan spoiler" hint="Komentar bertanda spoiler diburamkan" />
-          <ToggleRow k="notify" label="Kabari episode baru" hint="Untuk drama di Daftarku" />
+          <ToggleRow k="ifTimer" label="Batas waktu di film interaktif" hint="12 detik untuk memilih, lalu cerita memilih sendiri" />
+          <ToggleRow k="notify"label="Kabari episode baru" hint="Untuk drama di Daftarku" />
         </Stagger>
         {!u.guest && <button className="logout" type="button" onClick={logout}>{t("Keluar")}</button>}
       </section>

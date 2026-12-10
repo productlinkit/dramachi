@@ -3,7 +3,7 @@ import { useStore } from "../store.js";
 import { t } from "../i18n.js";
 import { FREE_EPS, epCoins } from "../data/catalog.js";
 import {
-  PAGE, access, aired, art, episodeArt, episodeMinutes, faceArt, fmtTime, fmtViews, isOngoing, picks,
+  PAGE, access, aired, art, episodeArt, durationText, episodeSeconds, faceArt, fmtTime, fmtViews, isOngoing, picks,
   rangeStart, rating, dec, resumeOf, scheduleText, statusText, tropeLabel, views,
 } from "../lib/logic.js";
 import { openPlayer, openSheet, toast } from "../lib/actions.jsx";
@@ -63,19 +63,24 @@ function EpisodeTiles({ d, current, start }) {
       : status === "locked" ? t("terkunci, {c} koin", { c: epCoins(d) })
       : status === "early" ? t("khusus VIP lebih dulu")
       : status === "soon" ? t("belum tayang")
-      : t("{m} menit", { m: episodeMinutes(d, n) });
-    const pct = status === "current" && resume ? Math.max(4, Math.round((resume.t / (episodeMinutes(d, n) * 60)) * 100)) : 0;
+      : durationText(episodeSeconds(d, n));
+    const pct = status === "current" && resume ? Math.max(4, Math.round((resume.t / episodeSeconds(d, n)) * 100)) : 0;
     const isFree = n <= FREE_EPS && !vip && !owned.has(d.id) && status !== "watched" && status !== "current";
     tiles.push(
       <li key={n}>
-        <button className={`ep-tile art ${status}`} type="button" style={episodeArt(d, n)} aria-label={`${t("Episode {n}", { n })}${isFree ? ` ${t("Gratis")}` : ""}, ${label}`}
+        {/* The accessible name comes from the visible number and "Gratis" plus hidden words around them,
+            so what a voice-control user sees is exactly what they can say. */}
+        <button className={`ep-tile art ${status}`} type="button" style={episodeArt(d, n)}
           aria-disabled={status === "soon" || undefined} onClick={(e) => pressEpisode(d, n, e.currentTarget)}>
-          <span className="ep-num" aria-hidden="true">{n}</span>
+          <span className="visually-hidden">{t("Episode")} </span>
+          <span className="ep-num">{n}</span>
+          <span className="visually-hidden">{isFree ? " " : ", "}</span>
+          {isFree && <span className="ep-free">{t("Gratis")}</span>}
+          <span className="visually-hidden">{isFree ? ", " : ""}{label}</span>
           {status === "current" && <span className="play glass" aria-hidden="true"><Icon.play /></span>}
           {status === "locked" && <span className="ep-lock" aria-hidden="true"><Icon.coin /><b>{epCoins(d)}</b></span>}
           {status === "early" && <span className="ep-flag vip" aria-hidden="true">VIP</span>}
           {status === "soon" && <span className="ep-flag" aria-hidden="true">{t("Segera")}</span>}
-          {isFree && <span className="ep-free" aria-hidden="true">{t("Gratis")}</span>}
           {status === "watched" && <span className="progress"><i style={{ width: "100%" }} /></span>}
           {pct ? <span className="progress"><i style={{ width: `${pct}%` }} /></span> : null}
         </button>

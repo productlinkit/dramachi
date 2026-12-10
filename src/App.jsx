@@ -11,11 +11,16 @@ import Home from "./pages/Home.jsx";
 import Detail from "./pages/Detail.jsx";
 import Interactive from "./pages/Interactive.jsx";
 import { Explore, MyList, PlaylistPage, Search } from "./pages/Browse.jsx";
-import { Login, Profile } from "./pages/Account.jsx";
+import { Profile } from "./pages/Account.jsx";
+import { Login } from "./pages/Auth.jsx";
+import Help from "./pages/Help.jsx";
+import { Footer } from "./components/Shell.jsx";
 import Vip from "./pages/Vip.jsx";
 import { t } from "./i18n.js";
 
-const PAGES = ["explore", "search", "list", "profile", "login", "vip", "interaktif"];
+const PAGES = ["explore", "search", "list", "profile", "login", "vip", "interaktif", "bantuan"];
+// Pages anyone can open before signing in: the legal pages are linked from the sign-up form.
+const OPEN = ["login", "bantuan"];
 
 /* ---------- Shared-element morph between a poster and the detail page ---------- */
 let lastDetail = null;
@@ -80,7 +85,7 @@ export default function App() {
   }, []);
 
   const { view, id } = parse(hash);
-  const blocked = !user && view !== "login";
+  const blocked = !user && !OPEN.includes(view);
   const detail = view === "d" && byId(id);
   const playlist = view === "playlist" && playlists.find((p) => p.id === id);
   const nav = detail ? null : playlist ? "list" : PAGES.includes(view) ? view : "home";
@@ -92,8 +97,9 @@ export default function App() {
     b.toggle("is-auth", nav === "login");
     b.toggle("is-detail", !!detail);
     b.toggle("is-page", !!nav && nav !== "home");
-    b.toggle("is-sub", !!playlist || nav === "interaktif");
-    document.title = detail ? `${detail.title} | DramaChi` : playlist ? `${playlist.name} | DramaChi` : "DramaChi";
+    b.toggle("is-sub", !!playlist || nav === "interaktif" || nav === "bantuan");
+    b.toggle("is-anon", !user);
+    document.title = detail ? `${detail.title} | DramaChi` : playlist ? `${playlist.name} | DramaChi` : nav === "bantuan" ? `${t("Bantuan")} | DramaChi` : "DramaChi";
     window.scrollTo(0, 0);
     afterRoute(!!detail);
   }, [hash, blocked]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,7 +116,8 @@ export default function App() {
     : nav === "search" ? <Search />
     : nav === "list" ? <MyList />
     : nav === "profile" ? <Profile />
-    : nav === "login" ? <Login />
+    : nav === "login" ? <Login mode={id || ""} />
+    : nav === "bantuan" ? <Help tab={id || "faq"} />
     : nav === "vip" ? <Vip />
     : nav === "interaktif" ? <Interactive />
     : <Home />;
@@ -121,6 +128,7 @@ export default function App() {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main()?.focus(); main()?.scrollIntoView(); }}>{t("Lewati ke konten")}</a>
       <Topbar nav={nav} detail={!!detail} />
       <main id="main" tabIndex={-1}>{page}</main>
+      {nav !== "login" && !detail && <Footer />}
       <Dock nav={nav} />
       <SheetHost />
       <PlayerHost />

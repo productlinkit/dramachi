@@ -28,7 +28,7 @@ export const normalizePhone = (v) => {
   return d;
 };
 export const operatorOf = (phone) => (OPERATORS.find(([, re]) => re.test(phone)) || [])[0] || "";
-const maskPhone = (p) => `${p.slice(0, 4)} •••• ${p.slice(-4)}`;
+export const maskPhone = (p) => `${p.slice(0, 4)} •••• ${p.slice(-4)}`;
 const dateText = (ms, lang) => new Date(ms).toLocaleDateString(LOCALE[lang], { day: "numeric", month: "long", year: "numeric" });
 const untilFor = (plan) => { const d = new Date(); d.setMonth(d.getMonth() + (plan === "year" ? 12 : 1)); return d.getTime(); };
 
