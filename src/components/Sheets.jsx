@@ -4,7 +4,7 @@ import { useStore } from "../store.js";
 import { LANGS, t } from "../i18n.js";
 import { FREE_EPS, VIP_MONTH, rp, byId, epCoins } from "../data/catalog.js";
 import { art, costToFinish, currentEp, pricing, statusText } from "../lib/logic.js";
-import { buyEpisode, closePlayerNow, closeSheet, createPlaylist, go, openSheet, setLang, togglePlaylistItem } from "../lib/actions.jsx";
+import { buyEpisode, closePlayerNow, closeSheet, continueAsGuest, createPlaylist, go, openSheet, setLang, togglePlaylistItem } from "../lib/actions.jsx";
 import { reduce } from "../lib/motion.js";
 import { inertSiblings, returnFocus, trapTab } from "../lib/focus.js";
 import { Icon } from "./Icon.jsx";
@@ -129,7 +129,27 @@ function LangSheet() {
   );
 }
 
+// Asked when a signed-out viewer tries to play, save or buy. Says why, then offers the three ways in.
+const LOGIN_WHY = {
+  play: ["Masuk untuk mulai menonton", "Episode 1–10 gratis. Masuk supaya posisi nontonmu tersimpan dan bisa dilanjutkan di perangkat lain."],
+  save: ["Masuk untuk menyimpan drama", "Daftarku tersimpan di akunmu, jadi tidak hilang saat ganti HP."],
+  sheet: ["Masuk untuk membuka episode", "Koin, pembelian, dan VIP tercatat di akunmu."],
+};
+function LoginPrompt({ act }) {
+  const [, text] = LOGIN_WHY[act?.type] || LOGIN_WHY.sheet;
+  return (
+    <div className="login-prompt">
+      <p>{t(text)}</p>
+      <a className="btn btn-gold" href="#/login" onClick={closeSheet}>{t("Masuk")}</a>
+      <a className="btn btn-line" href="#/login/daftar" onClick={closeSheet}>{t("Buat akun")}</a>
+      <button className="link-btn" type="button" onClick={continueAsGuest}>{t("Lanjut tanpa akun")}</button>
+      <small>{t("Tanpa akun, riwayat hanya tersimpan di perangkat ini.")}</small>
+    </div>
+  );
+}
+
 function titleOf(s) {
+  if (s.type === "login") return t((LOGIN_WHY[s.act?.type] || LOGIN_WHY.sheet)[0]);
   if (s.type === "price") return s.n ? t("Buka episode {n}", { n: s.n }) : t("Tamat dengan harga pasti");
   if (s.type === "playlist") return t("Simpan ke playlist");
   if (s.type === "newPlaylist") return t("Playlist baru");
@@ -202,6 +222,7 @@ export default function SheetHost() {
         <div className="sheet-head"><h2>{title}</h2>
           <button className="icon-btn" type="button" aria-label={t("Tutup")} onClick={closeSheet}><Icon.close /></button></div>
         <div className="sheet-body">
+          {shown.type === "login" && <LoginPrompt act={shown.act} />}
           {shown.type === "price" && <PriceSheet key={`${shown.id}${shown.n}`} d={d} n={shown.n} />}
           {shown.type === "playlist" && <PlaylistSheet d={d} />}
           {shown.type === "newPlaylist" && <NewPlaylistForm />}

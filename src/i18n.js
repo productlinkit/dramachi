@@ -825,3 +825,32 @@ Object.assign(DICT.zh, {
   "{a} bilang iya. Wajah {b} bilang sebaliknya.": "{a}说了“好”。{b}的表情却不是这么说的。",
   "Telepon berdering. Di layar tertulis nama yang seharusnya sudah tiada.": "电话响了。屏幕上显示的，是一个本该早已不在的人的名字。",
 });
+
+// Sign-in prompt for signed-out viewers.
+Object.assign(DICT.en, {
+  "Masuk untuk mulai menonton": "Sign in to start watching",
+  "Episode 1–10 gratis. Masuk supaya posisi nontonmu tersimpan dan bisa dilanjutkan di perangkat lain.": "Episodes 1–10 are free. Sign in so your place is saved and you can pick up on any device.",
+  "Masuk untuk menyimpan drama": "Sign in to save dramas",
+  "Daftarku tersimpan di akunmu, jadi tidak hilang saat ganti HP.": "My List lives in your account, so it stays when you change phones.",
+  "Masuk untuk membuka episode": "Sign in to unlock episodes",
+  "Koin, pembelian, dan VIP tercatat di akunmu.": "Coins, purchases and VIP are kept in your account.",
+  "Tanpa akun, riwayat hanya tersimpan di perangkat ini.": "Without an account, your history stays on this device only.",
+});
+Object.assign(DICT.ms, {
+  "Masuk untuk mulai menonton": "Log masuk untuk mula menonton",
+  "Episode 1–10 gratis. Masuk supaya posisi nontonmu tersimpan dan bisa dilanjutkan di perangkat lain.": "Episod 1–10 percuma. Log masuk supaya kedudukan tontonanmu disimpan dan boleh disambung di peranti lain.",
+  "Masuk untuk menyimpan drama": "Log masuk untuk menyimpan drama",
+  "Daftarku tersimpan di akunmu, jadi tidak hilang saat ganti HP.": "Senaraiku disimpan dalam akaunmu, jadi tidak hilang apabila tukar telefon.",
+  "Masuk untuk membuka episode": "Log masuk untuk membuka episod",
+  "Koin, pembelian, dan VIP tercatat di akunmu.": "Koin, pembelian dan VIP direkodkan dalam akaunmu.",
+  "Tanpa akun, riwayat hanya tersimpan di perangkat ini.": "Tanpa akaun, sejarah hanya disimpan pada peranti ini.",
+});
+Object.assign(DICT.zh, {
+  "Masuk untuk mulai menonton": "登录后开始观看",
+  "Episode 1–10 gratis. Masuk supaya posisi nontonmu tersimpan dan bisa dilanjutkan di perangkat lain.": "第 1–10 集免费。登录后会保存观看进度，可在其他设备上继续观看。",
+  "Masuk untuk menyimpan drama": "登录后收藏剧集",
+  "Daftarku tersimpan di akunmu, jadi tidak hilang saat ganti HP.": "我的片单保存在账号里，换手机也不会丢。",
+  "Masuk untuk membuka episode": "登录后解锁剧集",
+  "Koin, pembelian, dan VIP tercatat di akunmu.": "金币、购买记录和 VIP 都保存在你的账号中。",
+  "Tanpa akun, riwayat hanya tersimpan di perangkat ini.": "不登录的话，记录只保存在这台设备上。",
+});

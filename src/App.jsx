@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useStore } from "./store.js";
 import { byId } from "./data/catalog.js";
-import { learn } from "./lib/actions.jsx";
+import { learn, rememberReturn } from "./lib/actions.jsx";
 import { installGlobalMotion, transition, visible } from "./lib/motion.js";
 import { Dock, Splash, Toast, Topbar } from "./components/Shell.jsx";
 import SheetHost from "./components/Sheets.jsx";
@@ -20,7 +20,8 @@ import { t } from "./i18n.js";
 
 const PAGES = ["explore", "search", "list", "profile", "login", "vip", "interaktif", "bantuan"];
 // Pages anyone can open before signing in: the legal pages are linked from the sign-up form.
-const OPEN = ["login", "bantuan"];
+// Pages that only make sense with an account; everything else can be browsed signed out.
+const PRIVATE = ["list", "profile", "playlist"];
 
 /* ---------- Shared-element morph between a poster and the detail page ---------- */
 let lastDetail = null;
@@ -85,14 +86,16 @@ export default function App() {
   }, []);
 
   const { view, id } = parse(hash);
-  const blocked = !user && !OPEN.includes(view);
+  const blocked = !user && PRIVATE.includes(view);
   const detail = view === "d" && byId(id);
   const playlist = view === "playlist" && playlists.find((p) => p.id === id);
   const nav = detail ? null : playlist ? "list" : PAGES.includes(view) ? view : "home";
 
   // Runs inside the view transition's flush, so the morph target is named before the new snapshot.
   useLayoutEffect(() => {
-    if (blocked) { location.replace("#/login"); return; }
+    // Set the hash and render the login page directly. Waiting for hashchange fails on first load:
+    // the listener is attached in useEffect, after this layout effect has already redirected.
+    if (blocked) { rememberReturn(); history.replaceState(null, "", location.pathname + location.search + "#/login"); setHash("#/login"); return; }
     const b = document.body.classList;
     b.toggle("is-auth", nav === "login");
     b.toggle("is-detail", !!detail);

@@ -137,7 +137,8 @@
     background: linear-gradient(180deg, rgba(15, 27, 29, 0), rgba(15, 27, 29, .92) 55%);
   }
 }
-body.is-anon .dock, body.is-anon .topbar .avatar, body.is-anon .topbar [data-search-btn], body.is-anon .topbar .topnav { display: none; }
+/* Signed out: everything stays browsable; the avatar becomes a sign-in button. */
+.signin-btn { height: 40px; padding: 0 18px; font-size: 14px; }
 
 /* ---------- Explore: result bar and empty state ---------- */
 .result-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px var(--gutter) 14px; }
@@ -338,3 +339,10 @@ body.is-anon .dock, body.is-anon .topbar .avatar, body.is-anon .topbar [data-sea
 .pl-cliff-actions .btn { flex: 0 0 auto; width: auto; }
 .player.vertical .pl-cliff-actions .btn { flex: 1 1 auto; }
 .pl-cliff-hook blockquote { text-indent: -.42em; }
+
+/* ---------- Sign-in prompt (signed-out viewer tried to play, save or buy) ---------- */
+.login-prompt { display: grid; gap: 12px; }
+.login-prompt > p { margin: 0 0 4px; color: var(--paper-dim); line-height: 1.5; max-width: 44ch; }
+.login-prompt .btn { width: 100%; }
+.login-prompt .link-btn { justify-self: center; min-height: 44px; }
+.login-prompt small { text-align: center; color: var(--paper-faint); font-size: 12px; }

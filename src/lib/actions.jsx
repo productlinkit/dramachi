@@ -8,7 +8,43 @@ export const go = (hash) => { location.hash = hash; };
 
 /* ---------- Toast and sheets ---------- */
 export function toast(node) { setState({ toast: { node, key: Date.now() + Math.random() } }); }
-export const openSheet = (sheet) => setState({ sheet });
+// Sheets that spend money or keep something for the viewer need an account (or guest mode) first.
+const ACCOUNT_SHEETS = ["price", "checkout", "coins", "playlist", "newPlaylist", "vipStop"];
+export const openSheet = (sheet) => {
+  if (ACCOUNT_SHEETS.includes(sheet.type) && needAccount({ type: "sheet", sheet })) return;
+  setState({ sheet });
+};
+
+/* ---------- Browse freely, sign in to act ---------- */
+// Anyone can look around. Playing, saving and buying ask for an account first; the action the viewer
+// was in the middle of is remembered and carried out as soon as they sign in or continue as a guest.
+const AFTER_KEY = "dramachi:after";
+export function needAccount(act) {
+  if (getState().user) return false;
+  rememberReturn(act);
+  setState({ sheet: { type: "login", act } });
+  return true;
+}
+export function rememberReturn(act) {
+  sessionStorage.setItem(AFTER_KEY, JSON.stringify({ hash: location.hash || "#/", act: act || null }));
+}
+function resumeAfterLogin() {
+  const raw = sessionStorage.getItem(AFTER_KEY);
+  sessionStorage.removeItem(AFTER_KEY);
+  const after = raw ? JSON.parse(raw) : null;
+  const hash = after?.hash && !/^#\/login/.test(after.hash) ? after.hash : "#/";
+  setState({ sheet: null });
+  go(hash);
+  const act = after?.act;
+  if (!act) return;
+  // Let the page render first, so the player and sheets open over the right screen.
+  setTimeout(() => {
+    const d = act.id && byId(act.id);
+    if (act.type === "play" && d) openPlayer(d, act.n, { t: act.t, recap: act.recap });
+    else if (act.type === "save" && d && !getState().saved.has(d.id)) { toggleSave(d); toast(<span>{tNode("{title} disimpan ke Daftarku", { title: <b>{d.title}</b> })}</span>); }
+    else if (act.type === "sheet") openSheet(act.sheet);
+  }, 350);
+}
 export const closeSheet = () => setState({ sheet: null });
 
 /* ---------- Taste ---------- */
@@ -22,6 +58,7 @@ export function learn(d, w = 1) {
 
 /* ---------- Saved list ---------- */
 export function toggleSave(d) {
+  if (needAccount({ type: "save", id: d.id })) return null;
   const saved = new Set(getState().saved);
   const on = !saved.has(d.id);
   on ? saved.add(d.id) : saved.delete(d.id);
@@ -105,7 +142,7 @@ export function login(email, { name, phone, fresh } = {}) {
   if (email) user.email = email;
   if (phone) user.phone = phone;
   setState({ user });
-  go("#/");
+  resumeAfterLogin();
   if (fresh && !wasGuest) toast(<span>{t("Akun dibuat. Selamat datang, {name}!", { name: user.name })}</span>);
   if (wasGuest) {
     toast(<span>{t("Riwayat tamu dipindahkan ke akunmu: {a} tontonan, {b} di Daftarku, {c} playlist.", { a: s.continue.length, b: s.saved.size, c: s.playlists.length })}</span>);
@@ -118,11 +155,12 @@ export function guestSummary() {
 }
 export function continueAsGuest() {
   setState({ user: { name: "Tamu", guest: true } });
-  go("#/");
+  resumeAfterLogin();
 }
 export function logout() {
+  sessionStorage.removeItem(AFTER_KEY);
   setState({ user: null });
-  go("#/login");
+  go("#/");
 }
 
 /* ---------- Playlists ---------- */
@@ -152,6 +190,7 @@ export function deletePlaylist(pid) {
 
 /* ---------- Player and interactive film ---------- */
 export function openPlayer(d, n, opts = {}) {
+  if (needAccount({ type: "play", id: d.id, n, t: opts.t, recap: !!opts.recap })) return;
   setState({ player: { id: d.id, n, t: opts.t, recap: !!opts.recap, from: opts.from || null, key: Date.now() }, sheet: null });
 }
 export const closePlayerNow = () => setState({ player: null });

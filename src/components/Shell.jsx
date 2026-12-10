@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../store.js";
 import { LANGS, t } from "../i18n.js";
 import { initial } from "../lib/logic.js";
-import { openSheet } from "../lib/actions.jsx";
+import { openSheet, rememberReturn } from "../lib/actions.jsx";
 
 const NAV_HREF = (k) => (k === "home" ? "#/" : `#/${k}`);
 
@@ -148,9 +148,11 @@ export function Topbar({ nav, detail }) {
         <button className="icon-btn glass" type="button" aria-label={t("Cari drama")} data-search-btn onClick={() => { location.hash = "#/search"; }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
         </button>
-        <a className="avatar" href="#/profile" aria-label={t("Profil")} aria-current={nav === "profile" ? "page" : undefined}>
-          <span data-avatar>{initial(user?.name)}</span>
-        </a>
+        {user ? (
+          <a className="avatar" href="#/profile" aria-label={t("Profil")} aria-current={nav === "profile" ? "page" : undefined}>
+            <span data-avatar>{initial(user?.name)}</span>
+          </a>
+        ) : <a className="btn btn-gold btn-sm signin-btn" href="#/login" onClick={() => rememberReturn()}>{t("Masuk")}</a>}
       </div>
     </header>
   );

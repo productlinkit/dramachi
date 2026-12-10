@@ -65,6 +65,7 @@ export function SaveButton({ d }) {
   const onClick = (e) => {
     const btn = e.currentTarget;
     const now = toggleSave(d);
+    if (now === null) return;
     pop(btn);
     if (now && !reduce()) { burst(btn); flyToList(btn, d); }
     toast(now
