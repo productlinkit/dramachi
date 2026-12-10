@@ -49,6 +49,8 @@ export const closeSheet = () => setState({ sheet: null });
 
 /* ---------- Taste ---------- */
 export function learn(d, w = 1) {
+  // Signed out, taste is hidden (empty); writing it now would wipe the account's real taste.
+  if (!getState().user) return;
   const taste = { ...getState().taste };
   const bump = (k, v) => { taste[k] = Math.round(((taste[k] || 0) + v) * 10) / 10; };
   d.tropes.forEach((x) => bump(x, w));

@@ -854,3 +854,8 @@ Object.assign(DICT.zh, {
   "Koin, pembelian, dan VIP tercatat di akunmu.": "金币、购买记录和 VIP 都保存在你的账号中。",
   "Tanpa akun, riwayat hanya tersimpan di perangkat ini.": "不登录的话，记录只保存在这台设备上。",
 });
+
+// Untukmu note for signed-out viewers.
+Object.assign(DICT.en, { "Pilihan populer minggu ini": "Popular picks this week" });
+Object.assign(DICT.ms, { "Pilihan populer minggu ini": "Pilihan popular minggu ini" });
+Object.assign(DICT.zh, { "Pilihan populer minggu ini": "本周热门推荐" });

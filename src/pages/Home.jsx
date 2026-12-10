@@ -135,7 +135,7 @@ export function TropeChips() {
 }
 
 export default function Home() {
-  const { trope, vip } = useStore();
+  const { trope, vip, user } = useStore();
   const CAP = 12; // a rail longer than this stops being browsable; "Lihat semua" covers the rest
   const newest = DRAMAS.filter((d) => d.isNew).slice(0, CAP);
   // Every episode is 1 to 3 minutes, so "short" now means the whole drama fits in an hour.
@@ -149,7 +149,7 @@ export default function Home() {
       <ResumePill />
       <Hero />
       <ContinueSection title={t("Lanjut nonton")} />
-      <RailSection title={<><Icon.spark />{t("Untukmu")}</>} note={t("Belajar dari yang kamu tonton dan simpan")} itemsKey={forYou.map((p) => p.d.id).join()}>
+      <RailSection title={<><Icon.spark />{t("Untukmu")}</>} note={user ? t("Belajar dari yang kamu tonton dan simpan") : t("Pilihan populer minggu ini")} itemsKey={forYou.map((p) => p.d.id).join()}>
         {forYou.map((p, i) => <PosterCard key={p.d.id} d={p.d} sub={<span className="why">{whyText(p, i)}</span>} />)}
       </RailSection>
       <RailSection title={<><Icon.fire />{t("Trending minggu ini")}</>} link={<a href="#/explore">{t("Lihat semua")}</a>} className="rail-rank" itemsKey="trending">

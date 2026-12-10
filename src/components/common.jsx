@@ -238,6 +238,7 @@ export function ResumePill() {
 export function ContinueSection({ title }) {
   const { continue: cont } = useStore();
   const list = [...cont].sort((a, b) => b.at - a.at);
+  if (!list.length) return null; // nothing watched yet (or signed out): no empty heading
   return (
     <RailSection title={title} note={syncText()} className="rail-continue" itemsKey={list.map((c) => `${c.id}${c.ep}`).join()}>
       {list.map(({ id, ep, t: sec }) => {

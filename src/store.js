@@ -77,7 +77,19 @@ function persist() {
   } catch {}
 }
 
-export const getState = () => state;
+// Signed out, the viewer has no history, purchases, list, coins or VIP: those belong to an account
+// (or guest mode). The data is kept, just not shown, and comes back on sign-in or "Lanjut tanpa akun".
+// Cached per state object so useSyncExternalStore sees a stable snapshot.
+const SIGNED_OUT = {
+  continue: [], saved: new Set(), owned: new Set(), unlocked: new Set(), playlists: [],
+  coins: 0, vip: false, sub: null, taste: {}, endings: new Set(),
+};
+let viewOf = null, view = null;
+export const getState = () => {
+  if (state.user) return state;
+  if (viewOf !== state) { viewOf = state; view = { ...state, ...SIGNED_OUT }; }
+  return view;
+};
 export function setState(patch) {
   const next = typeof patch === "function" ? patch(state) : patch;
   state = { ...state, ...next };
