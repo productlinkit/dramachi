@@ -6,6 +6,7 @@ import { FREE_EPS, VIP_MONTH, rp, byId, epCoins } from "../data/catalog.js";
 import { art, costToFinish, currentEp, pricing, statusText } from "../lib/logic.js";
 import { buyEpisode, closePlayerNow, closeSheet, createPlaylist, go, openSheet, setLang, togglePlaylistItem } from "../lib/actions.jsx";
 import { reduce } from "../lib/motion.js";
+import { inertSiblings, returnFocus, trapTab } from "../lib/focus.js";
 import { Icon } from "./Icon.jsx";
 import { EpBar, PlaylistCover } from "./common.jsx";
 import { Checkout, CoinShop, VipStop, checkoutTitle } from "./Checkout.jsx";
@@ -154,11 +155,7 @@ export default function SheetHost() {
     }
     if (!shown) return;
     setOpen(false);
-    const back = returnTo.current;
-    const id = setTimeout(() => {
-      setShown(null);
-      if (back && document.contains(back)) back.focus({ preventScroll: true });
-    }, reduce() ? 0 : 320);
+    const id = setTimeout(() => setShown(null), reduce() ? 0 : 320);
     return () => clearTimeout(id);
   }, [sheet]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -170,18 +167,24 @@ export default function SheetHost() {
   }, [shown?.type, shown?.id, shown?.n, shown?.step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Everything behind an open sheet is inert: no Tab, no screen-reader browsing, no stray clicks.
-  // The toast stays live so its link can still be used.
+  // Once it is gone (and the page is live again), focus returns to the control that opened it,
+  // unless the sheet handed over to the player, which takes focus itself.
   const isShown = !!shown;
   useEffect(() => {
     if (!isShown || !layer.current) return;
-    const others = [...layer.current.parentElement.children].filter((el) => el !== layer.current && !el.inert && !el.matches(".toast"));
-    others.forEach((el) => { el.inert = true; });
-    return () => others.forEach((el) => { el.inert = false; });
+    const restore = inertSiblings(layer.current);
+    return () => {
+      restore();
+      if (!document.activeElement?.closest(".player")) returnFocus(returnTo.current);
+    };
   }, [isShown]);
 
-  // Capture phase, so Esc closes the sheet without also closing a player underneath it.
+  // Capture phase, so Esc closes the sheet without also closing a player underneath it,
+  // and Tab cycles inside the sheet instead of leaving for the page or the browser bar.
   useEffect(() => {
     const onKey = (e) => {
+      if (!layer.current) return;
+      if (e.key === "Tab") { trapTab(e, layer.current); e.stopImmediatePropagation(); return; }
       if (e.key === "Escape" && sheet) { e.preventDefault(); e.stopImmediatePropagation(); closeSheet(); }
     };
     addEventListener("keydown", onKey, true);

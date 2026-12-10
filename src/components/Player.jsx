@@ -10,6 +10,7 @@ import {
 import { closePlayerNow, learn, openSheet, saveProgress, setSetting, toast, toggleSave } from "../lib/actions.jsx";
 import { EASE, reduce, visible } from "../lib/motion.js";
 import { Icon } from "./Icon.jsx";
+import { inertSiblings, returnFocus, trapTab } from "../lib/focus.js";
 
 const AD_SECONDS = 6;
 // No pre-roll for anyone who has paid: VIP, the full drama pass, or this episode opened with coins.
@@ -53,6 +54,8 @@ function Player({ id, n: n0, t: t0, recap, from }) {
 
   // Mutable playback state read by the animation loop.
   const P = useRef(null);
+  const opener = useRef(null);
+  if (!opener.current) opener.current = document.activeElement;
   if (!P.current) {
     const resume = resumeOf(d);
     const dur = episodeSeconds(d, n0);
@@ -276,6 +279,8 @@ function Player({ id, n: n0, t: t0, recap, from }) {
         ], { duration: 620, easing: "cubic-bezier(.3,1.05,.4,1)" });
       }
     }
+    // The page behind is inert while the player is open, so Tab and screen readers stay inside.
+    const restore = el.current ? inertSiblings(el.current) : () => {};
     el.current?.querySelector('[data-pl="close"]')?.focus({ preventScroll: true });
     if (p.startT > 0) {
       setNote(<>{t("Dilanjutkan dari {time}", { time: fmtTime(p.startT) })} <button type="button" data-pl="restart" onClick={() => { seekTo(0); setNote(""); wake(); }}>{t("Mulai dari awal")}</button></>);
@@ -299,8 +304,11 @@ function Player({ id, n: n0, t: t0, recap, from }) {
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(idleTimer.current);
+      restore();
       // Closed from outside (navigation, a VIP link): still remember where the viewer stopped.
       if (!p.closed) { p.closed = true; remember(); }
+      // Back to the button that opened the player, once the page is live again.
+      else if (p.refocus) returnFocus(opener.current);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -325,14 +333,16 @@ function Player({ id, n: n0, t: t0, recap, from }) {
       setTimeout(done, 280);
     }
     if (!instant) {
+      p.refocus = true;
       toast(<span>{t("Tersimpan: Ep {n}", { n: reached })}{sec ? `, ${fmtTime(sec)}` : ""} · {syncText()}</span>);
-      if (from && document.contains(from)) from.focus({ preventScroll: true });
     }
   }
 
   /* ---------- Keyboard ---------- */
   useEffect(() => {
     const onKey = (e) => {
+      if (getState().sheet) return;
+      if (e.key === "Tab") { trapTab(e, el.current); wake(); return; }
       const typing = e.target.matches && e.target.matches("input, textarea");
       if (e.key === "Escape") {
         e.preventDefault();
